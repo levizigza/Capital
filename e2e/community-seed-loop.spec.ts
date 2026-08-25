@@ -1,9 +1,63 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { killServiceWorkerForE2e, waitForQaReady } from "./helpers";
 
 /**
  * Community seed loop — handoff → witness → alternate timeline.
  */
+
+async function seedSpectacleShare(
+  page: Page,
+  organ: "coin" | "clock" | "spiral",
+): Promise<void> {
+  await page.goto("/?mode=islands&skipIntro=1");
+  await waitForQaReady(page);
+
+  await page.evaluate(async (organArg) => {
+    await window.__QA__!.seedSignatureLoop("spectacle_ready", organArg);
+  }, organ);
+
+  const skip3d = page.getByTestId("harbor-skip-3d");
+  if (await skip3d.isVisible({ timeout: 4_000 }).catch(() => false)) {
+    await skip3d.click({ force: true });
+  }
+
+  const spectacle = page.getByTestId("scar-spectacle");
+  await expect(spectacle).toBeVisible({ timeout: 20_000 });
+  if (await spectacle.isVisible()) {
+    await spectacle.click({ timeout: 2_000 }).catch(() => {});
+  }
+
+  const share = page.getByTestId("harbor-felt-share");
+  await expect(share).toBeVisible({ timeout: 12_000 });
+  await expect(page.getByTestId("community-social-prompt")).toContainText(
+    "What would you have done",
+  );
+  await expect(page.getByTestId("community-handoff")).toBeVisible();
+  await expect(page.getByTestId("talk-battle-screen")).toHaveCount(0);
+}
+
+async function runHandoffAlternate(
+  page: Page,
+  opts: { alternateTestId: string; compareText: RegExp | string },
+): Promise<void> {
+  await page.getByTestId("community-handoff").click({ force: true });
+  await expect(page.getByTestId("harbor-felt-witness-name")).toBeVisible({ timeout: 8_000 });
+
+  await page.getByTestId("harbor-felt-witness-name").fill("Parent");
+  await page.getByTestId("harbor-felt-witness-caution").evaluate((el) => {
+    (el as HTMLButtonElement).click();
+  });
+
+  await expect(page.getByTestId("community-alternate-pick")).toBeVisible({ timeout: 12_000 });
+  await expect(page.getByTestId(opts.alternateTestId)).toBeVisible({ timeout: 8_000 });
+  await page.getByTestId(opts.alternateTestId).evaluate((el) => {
+    (el as HTMLButtonElement).click();
+  });
+
+  await expect(page.getByTestId("community-alternate-compare")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId("community-alternate-compare")).toContainText(opts.compareText);
+}
+
 test.describe("Community seed loop", () => {
   test.setTimeout(90_000);
 
@@ -29,46 +83,27 @@ test.describe("Community seed loop", () => {
     });
   });
 
-  test("spectacle → share → handoff → alternate compare", async ({ page }) => {
-    await page.goto("/?mode=islands&skipIntro=1");
-    await waitForQaReady(page);
-
-    await page.evaluate(async () => {
-      await window.__QA__!.seedSignatureLoop("spectacle_ready", "coin");
+  test("spectacle → share → handoff → alternate compare (Coin)", async ({ page }) => {
+    await seedSpectacleShare(page, "coin");
+    await runHandoffAlternate(page, {
+      alternateTestId: "community-alternate-spend",
+      compareText: "Treat now",
     });
+  });
 
-    const skip3d = page.getByTestId("harbor-skip-3d");
-    if (await skip3d.isVisible({ timeout: 4_000 }).catch(() => false)) {
-      await skip3d.click({ force: true });
-    }
+  test("spectacle → share → handoff → alternate compare (Clock)", async ({ page }) => {
+    await seedSpectacleShare(page, "clock");
+    await runHandoffAlternate(page, {
+      alternateTestId: "community-alternate-spend",
+      compareText: /Glitter ate the umbrella|glitter/i,
+    });
+  });
 
-    const spectacle = page.getByTestId("scar-spectacle");
-    await expect(spectacle).toBeVisible({ timeout: 20_000 });
-    if (await spectacle.isVisible()) {
-      await spectacle.click({ timeout: 2_000 }).catch(() => {});
-    }
-
-    const share = page.getByTestId("harbor-felt-share");
-    await expect(share).toBeVisible({ timeout: 12_000 });
-    await expect(page.getByTestId("community-social-prompt")).toContainText(
-      "What would you have done",
-    );
-    await expect(page.getByTestId("community-handoff")).toBeVisible();
-    await expect(page.getByTestId("talk-battle-screen")).toHaveCount(0);
-
-    await page.getByTestId("community-handoff").click({ force: true });
-    await expect(page.getByTestId("harbor-felt-witness-name")).toBeVisible({ timeout: 5_000 });
-    await expect(share).toBeVisible();
-
-    await page.getByTestId("harbor-felt-witness-name").fill("Parent");
-    await page.getByTestId("harbor-felt-witness-caution").click({ force: true });
-
-    await expect(page.getByTestId("community-alternate-pick")).toBeVisible({ timeout: 5_000 });
-    await page.getByTestId("community-alternate-spend").click({ force: true });
-
-    await expect(page.getByTestId("community-alternate-compare")).toBeVisible({ timeout: 5_000 });
-    await expect(page.getByTestId("community-alternate-compare")).toContainText(
-      "Treat now",
-    );
+  test("spectacle → share → handoff → alternate compare (Spiral)", async ({ page }) => {
+    await seedSpectacleShare(page, "spiral");
+    await runHandoffAlternate(page, {
+      alternateTestId: "community-alternate-borrow",
+      compareText: /Borrow now|borrow/i,
+    });
   });
 });

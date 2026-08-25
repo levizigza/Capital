@@ -1763,10 +1763,12 @@ export default function IslandsApp({ userProfile, setUserProfile, onExit, onRepl
     ) {
       onHubGuidedEvent("talked_guide");
     }
+    const piggyEngaged = piggyTalkEngagedRef.current;
     piggyTalkEngagedRef.current = false;
     if (npcId) {
       const welcomedPiggy =
         npcId === "piggy_penny" &&
+        piggyEngaged &&
         save?.harborHomecoming &&
         !save.harborHomecoming.piggyTalked &&
         (save.harborHomecoming.pending || save.harborHomecoming.celebrated);

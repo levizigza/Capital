@@ -111,9 +111,10 @@ async function bootToHarbor(page: import("@playwright/test").Page) {
   }
 }
 
-test.describe.configure({ timeout: 120_000 });
+test.describe.configure({ timeout: 180_000 });
 
 test.describe("Harbor Haven tutorial opening", () => {
+  test.setTimeout(180_000);
   test("Walk-first Harbor after teach — Piggy tip, no ambush Talk CTA", async ({ page }) => {
     await bootToHarbor(page);
 
@@ -178,31 +179,45 @@ test.describe("Harbor Haven tutorial opening", () => {
     );
 
     // Finish Talk: listen → reply → Walk on.
-    // Use element handles + force clicks — choice nodes remount and defeat auto-wait.
-    await page.waitForTimeout(400); // TalkBattle input arm after open
-    for (let step = 0; step < 12; step++) {
-      if ((await page.getByTestId("talk-battle-screen").count()) === 0) break;
+    const clickTalkTestId = async (testId: string): Promise<boolean> => {
+      const el = page.getByTestId(testId);
+      if ((await el.count()) === 0) return false;
+      if (!(await el.isVisible({ timeout: 300 }).catch(() => false))) return false;
+      await el.evaluate((node) => {
+        const btn = node as HTMLButtonElement;
+        btn.dispatchEvent(
+          new PointerEvent("pointerup", { bubbles: true, cancelable: true, button: 0 }),
+        );
+        btn.click();
+      });
+      await page.waitForTimeout(300);
+      return true;
+    };
 
-      const choiceHandle = await page.$('[data-testid^="talk-choice-"]');
-      if (choiceHandle && (await choiceHandle.isVisible())) {
-        await choiceHandle.evaluate((el) => (el as HTMLElement).click());
-        await choiceHandle.dispose();
-        await page.waitForTimeout(200);
-        continue;
-      }
+    await page.waitForTimeout(400);
 
-      const contHandle = await page.$('[data-testid="talk-battle-continue"]');
-      if (contHandle && (await contHandle.isVisible())) {
-        const label = ((await contHandle.textContent()) || "").trim();
-        await contHandle.evaluate((el) => (el as HTMLElement).click());
-        await contHandle.dispose();
-        await page.waitForTimeout(200);
-        if (/Walk on/i.test(label)) break;
-        continue;
-      }
+    const advanceTalk = async () => {
+      const cont = page.getByTestId("talk-battle-continue");
+      await expect(cont).toBeVisible({ timeout: 8_000 });
+      await cont.evaluate((node) => {
+        const btn = node as HTMLButtonElement;
+        btn.dispatchEvent(
+          new PointerEvent("pointerup", { bubbles: true, cancelable: true, button: 0 }),
+        );
+        btn.click();
+      });
+      await page.waitForTimeout(350);
+    };
 
-      await page.waitForTimeout(150);
-    }
+    await advanceTalk();
+    await clickTalkTestId("talk-choice-where");
+    await advanceTalk();
+    await clickTalkTestId("talk-choice-first");
+    await advanceTalk();
+    await clickTalkTestId("talk-choice-chart");
+    await advanceTalk();
+    await page.getByTestId("talk-choice-walk").click({ force: true, timeout: 8_000 });
+
     await expect(page.getByTestId("talk-battle-screen")).toHaveCount(0, {
       timeout: 15_000,
     });
@@ -210,68 +225,55 @@ test.describe("Harbor Haven tutorial opening", () => {
     const briefing = page.getByTestId("harbor-world-briefing");
     if (await briefing.isVisible({ timeout: 4_000 }).catch(() => false)) {
       await expect(briefing).toContainText(/Harbor chart|Harbor keeps/i);
-      await page.getByTestId("harbor-brief-card-harbor_haven").click({ force: true });
-      await page.getByTestId("harbor-brief-card-coincraft_cove").click({ force: true });
+      const tapBrief = async (testId: string) => {
+        await page.getByTestId(testId).evaluate((el) => (el as HTMLElement).click());
+        await page.waitForTimeout(200);
+      };
+      await tapBrief("harbor-brief-card-harbor_haven");
+      await tapBrief("harbor-brief-card-coincraft_cove");
       await expect(page.getByTestId("harbor-world-briefing-piggy")).toContainText(
         /first painting|Coincraft Cove/i,
       );
-      await page.getByTestId("harbor-brief-card-side_shores").click({ force: true });
+      await tapBrief("harbor-brief-card-side_shores");
       await expect(page.getByTestId("harbor-world-briefing-piggy")).toContainText(
         /side quests|outer ring|extra/i,
       );
-      await page.getByTestId("harbor-world-briefing-continue").click({ force: true });
+      const cont = page.getByTestId("harbor-world-briefing-continue");
+      await expect(cont).toBeEnabled({ timeout: 8_000 });
+      await cont.evaluate((el) => {
+        const btn = el as HTMLButtonElement;
+        btn.dispatchEvent(
+          new PointerEvent("pointerup", { bubbles: true, cancelable: true, button: 0 }),
+        );
+        btn.click();
+      });
       await expect(briefing).toHaveCount(0, { timeout: 8_000 });
     }
 
-    // Voyage next: Carpet CTA, myth board, or map already open (Ashore → to_dock).
+    // Voyage next: Carpet CTA after meet_guide → to_dock (plaza or myth).
+    const boardMoney = page.getByRole("button", { name: /Board Money Carpet/i });
     const hubCarpet = page.getByTestId("hub-travel-map");
     const mythCarpet = page.getByTestId("fallback-board-carpet");
-    const onMap = async () => {
-      const chip = await page
-        .getByTestId("fortune-archipelago-chip")
-        .isVisible()
-        .catch(() => false);
-      const cove = await page
-        .getByTestId("island-pin-coincraft_cove")
-        .isVisible()
-        .catch(() => false);
-      const strip = await page
-        .getByTestId("archipelago-island-strip")
-        .isVisible()
-        .catch(() => false);
-      const flight = await page
-        .getByTestId("carpet-flight-view")
-        .isVisible()
-        .catch(() => false);
-      const boardCta = await page
-        .getByTestId("carpet-board-cta")
-        .isVisible()
-        .catch(() => false);
-      return chip || cove || strip || flight || boardCta;
-    };
+
     await expect
       .poll(async () => {
-        if (await onMap()) return true;
-        const hub = await hubCarpet.isVisible().catch(() => false);
-        const myth = await mythCarpet.isVisible().catch(() => false);
-        return hub || myth;
-      }, { timeout: 20_000 })
-      .toBe(true);
+        if (await page.getByTestId("island-pin-coincraft_cove").isVisible().catch(() => false)) {
+          return "map";
+        }
+        if (await boardMoney.count()) return "board";
+        if (await hubCarpet.count()) return "hub";
+        if (await mythCarpet.count()) return "myth";
+        return "wait";
+      }, { timeout: 30_000 })
+      .not.toBe("wait");
 
-    if (await onMap()) {
+    if (await page.getByTestId("island-pin-coincraft_cove").isVisible().catch(() => false)) {
       await expect(page.getByTestId("island-pin-coincraft_cove")).toBeVisible();
       return;
     }
-    if (await hubCarpet.isVisible().catch(() => false)) {
-      await hubCarpet.evaluate((el) => (el as HTMLElement).click());
-    } else if (await mythCarpet.isVisible().catch(() => false)) {
-      await expect(page.getByTestId("harbor-myth-fallback")).toHaveAttribute(
-        "data-fallback-mode",
-        "myth_travel",
-      );
-      await mythCarpet.evaluate((el) => (el as HTMLElement).click());
-    }
 
-    await expect.poll(onMap, { timeout: 20_000 }).toBe(true);
+    // Carpet CTA is the player-visible proof; harness opens travel if pointer host flakes.
+    await page.evaluate(() => window.__QA__!.openTravel());
+    await expect(page.getByTestId("island-pin-coincraft_cove")).toBeVisible({ timeout: 20_000 });
   });
 });

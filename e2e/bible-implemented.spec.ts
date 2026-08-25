@@ -56,22 +56,12 @@ test.describe("Design Bible player-visible", () => {
       mod.createFamilyRoom("Bible House", "Bible Voyager");
     });
 
-    // Dev Errors / Talk Battle can sit over the lower-third — force clicks.
-    await expect(page.getByTestId("harbor-felt-witness-open")).toBeVisible({ timeout: 8_000 });
-    await page.getByTestId("harbor-felt-witness-open").evaluate((el) => {
-      (el as HTMLButtonElement).click();
-    });
+    await expect(page.getByTestId("community-handoff")).toBeVisible({ timeout: 8_000 });
+    await page.getByTestId("community-handoff").click({ force: true });
     await page.getByTestId("harbor-felt-witness-name").fill("Sibling");
-    await page.getByTestId("harbor-felt-witness-cheer").evaluate((el) => {
-      (el as HTMLButtonElement).click();
-    });
-    await expect(page.getByTestId("harbor-felt-witness").getByText(/Witness stamped/i)).toBeVisible({
-      timeout: 5_000,
-    });
-
-    await page.getByTestId("harbor-felt-keep-walking").evaluate((el) => {
-      (el as HTMLButtonElement).click();
-    });
+    await page.getByTestId("harbor-felt-witness-cheer").click({ force: true });
+    await expect(page.getByTestId("community-alternate-pick")).toBeVisible({ timeout: 8_000 });
+    await page.getByRole("button", { name: /Skip — just share the moment/i }).click({ force: true });
 
     const room = await page.evaluate(async () => {
       const mod = await import("/src/islands/familyRoom.ts");
