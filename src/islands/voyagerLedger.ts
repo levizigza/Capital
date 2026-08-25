@@ -337,6 +337,11 @@ export const HARBOR_DEALS: LedgerHolding[] = [
   },
 ];
 
+export function recordDealPass(ledger: VoyagerLedger, hint?: string): VoyagerLedger {
+  const text = hint ? (hint.startsWith("Wait") ? hint : `Wait — ${hint}`) : "Wait — buffer kept for the next bill.";
+  return pushEvent(ledger, text);
+}
+
 export function acceptDeal(
   ledger: VoyagerLedger,
   offer: DealOffer,

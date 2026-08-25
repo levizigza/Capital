@@ -144,6 +144,9 @@ const LazyAnalyticsExport = lazy(() => import("./analytics/AnalyticsExportView")
 const TUTORIAL_STARTED_KEY = "islands_tutorial_started_v1";
 const TUTORIAL_QUEST_IDS = new Set(["q_cc_first_coins"]);
 
+import { RunStoryCardOverlay } from "./views/RunStoryCardOverlay";
+import { WwydChallengeOverlay } from "./views/WwydChallengeOverlay";
+import type { RunStoryCard } from "@/social/stories";
 import type { DecisionTimeline } from "./decisionTimeline";
 import { saveTimeline } from "./decisionTimeline";
 import {
@@ -165,6 +168,16 @@ import {
 import { computeMinigameReward, getPartyState, setPartyBoardSeed } from "./partyBoard";
 import type { MinigameBoardReward } from "./partyBoard";
 import { trackAnecdoteOnSaveChange } from "./analytics/anecdoteTelemetry";
+import {
+  tryGenerateRunStoryFromSaveDelta,
+  tryGenerateRunStoryFromTimeline,
+  onRunStoryGenerated,
+} from "@/social/stories";
+import { createOrGetWwydChallenge, wwydEnabled } from "@/social/wwyd";
+import type { WwydChallenge } from "@/social/wwyd";
+import { ensureDeviceCreator } from "@/social/store";
+import { publishRemixScenarioToSocial } from "@/social/remix";
+import type { RemixScenarioRecord } from "@/social/remix";
 import { applyPayday, ensureLedger, hasMasteryClear, markMasteryClear, paydayHoldingsCite } from "./voyagerLedger";
 import { getMasteryGateForMinigame, type MasteryGateDef } from "./masteryGate";
 import { MasteryQuiz } from "./views/MasteryQuiz";
@@ -267,6 +280,8 @@ function findNode(graph: DialogueGraph, nodeId: DialogueNodeId): DialogueNode | 
 function trackConceptTransferEvents(before: IslandSaveV1, after: IslandSaveV1): void {
   trackConceptLifecycleFtue(before, after);
   trackAnecdoteOnSaveChange(before, after);
+  const voyagerName = after.character?.name ?? "Voyager";
+  tryGenerateRunStoryFromSaveDelta(before, after, voyagerName);
   for (const def of CONCEPT_REGISTRY) {
     const was = getConceptPhase(before, def.concept_id);
     const now = getConceptPhase(after, def.concept_id);
@@ -376,6 +391,8 @@ export default function IslandsApp({ userProfile, setUserProfile, onExit, onRepl
   const [learningProfile, setLearningProfile] = useState<LearningProfileId>(() => loadLearningProfile());
   const [minigameStartedAt, setMinigameStartedAt] = useState<number | null>(null);
   const [pendingReplayTimeline, setPendingReplayTimeline] = useState<DecisionTimeline | null>(null);
+  const [pendingRunStory, setPendingRunStory] = useState<RunStoryCard | null>(null);
+  const [pendingWwydChallenge, setPendingWwydChallenge] = useState<WwydChallenge | null>(null);
   const [showAnalytics, setShowAnalytics] = useState(false);
   const [analyticsSessionReady, setAnalyticsSessionReady] = useState(false);
   const fx = useFxOptional();
@@ -392,6 +409,10 @@ export default function IslandsApp({ userProfile, setUserProfile, onExit, onRepl
     capitalMusic.setEnabled(next.musicEnabled !== false);
     capitalMusic.setVolume(next.musicVolume ?? 0.42);
     analytics.track("settings_changed", { ...next });
+  }, []);
+
+  useEffect(() => {
+    return onRunStoryGenerated((card) => setPendingRunStory(card));
   }, []);
 
   useEffect(() => {
@@ -2037,6 +2058,14 @@ export default function IslandsApp({ userProfile, setUserProfile, onExit, onRepl
         }
         if (timeline && timeline.entries.length > 0) {
           setPendingReplayTimeline(timeline);
+          tryGenerateRunStoryFromTimeline(
+            timeline,
+            saveRef.current ?? save,
+            saveRef.current?.character?.name ?? userProfile.name ?? "Voyager",
+          );
+          if (wwydEnabled()) {
+            createOrGetWwydChallenge(timeline);
+          }
         }
       };
 
@@ -2250,6 +2279,15 @@ export default function IslandsApp({ userProfile, setUserProfile, onExit, onRepl
     setUserProfile,
     updateSave,
   ]);
+
+  const handleStartWwyd = useCallback(
+    (entryIndex: number) => {
+      if (!pendingReplayTimeline) return;
+      const challenge = createOrGetWwydChallenge(pendingReplayTimeline, entryIndex);
+      if (challenge) setPendingWwydChallenge(challenge);
+    },
+    [pendingReplayTimeline],
+  );
 
   const handleMasteryFailed = useCallback(() => {
     if (!pendingMastery) return;
@@ -2694,8 +2732,10 @@ export default function IslandsApp({ userProfile, setUserProfile, onExit, onRepl
         ) : view === "studio" ? (
           <VibeCodeStudio
             authorName={userProfile.name || "Creator"}
+            creatorId={ensureDeviceCreator(userProfile.name || "Creator").id}
             onClose={() => setView("home")}
-            onPublish={(level) => {
+            onPublish={(level, record?: RemixScenarioRecord) => {
+              publishRemixScenarioToSocial(level, record, userProfile.name || "Creator");
               updateSave((prev) => {
                 const marks = prev.harborStudioMarks ?? [];
                 const next = {
@@ -2901,13 +2941,26 @@ export default function IslandsApp({ userProfile, setUserProfile, onExit, onRepl
           />
         ) : null}
 
-        {pendingReplayTimeline ? (
+        {pendingRunStory ? (
+          <RunStoryCardOverlay
+            card={pendingRunStory}
+            onClose={() => setPendingRunStory(null)}
+          />
+        ) : pendingReplayTimeline ? (
           <Suspense fallback={null}>
             <LazyReplayModal
               timeline={pendingReplayTimeline}
               onClose={() => setPendingReplayTimeline(null)}
+              onStartWwyd={wwydEnabled() ? handleStartWwyd : undefined}
             />
           </Suspense>
+        ) : null}
+
+        {pendingWwydChallenge ? (
+          <WwydChallengeOverlay
+            challenge={pendingWwydChallenge}
+            onClose={() => setPendingWwydChallenge(null)}
+          />
         ) : null}
 
         {pendingBoardReward ? (

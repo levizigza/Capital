@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { GameButton, GamePanel, GameTabs } from "@/game-ui";
+import { remixModeEnabled } from "@/islands/featureFlags";
 import { useInputAction } from "@/input";
 import {
   PROMPT_TIPS_FOR_KIDS,
@@ -14,16 +15,39 @@ import {
   saveCommunityLevel,
 } from "./communityStorage";
 import { VibeLevelPreview } from "./VibeLevelPreview";
+import { RemixParameterPanel } from "./RemixParameterPanel";
+import { RemixAttributionBanner } from "./RemixAttributionBanner";
+import {
+  DEFAULT_REMIX_PARAMETERS,
+  STARTER_REMIX_SCENARIOS,
+  buildRemixSourceFromLevel,
+  ensureStarterRemixScenarios,
+  getRemixRecordByLevelId,
+  markScenarioApproved,
+  modifyScenario,
+  remixScenario,
+  trackRemixCreated,
+  trackRemixModified,
+  type RemixParameters,
+  type RemixScenarioRecord,
+} from "@/social/remix";
 
 export type VibeCodeStudioProps = {
   authorName: string;
+  creatorId: string;
   onClose: () => void;
-  onPublish?: (level: VibeLevel) => void;
+  onPublish?: (level: VibeLevel, record?: RemixScenarioRecord) => void;
 };
 
-type StudioTab = "guide" | "edit" | "preview" | "community";
+type StudioTab = "guide" | "edit" | "preview" | "community" | "remix";
 
-/** Simple prompt → level JSON (local heuristic, no API required) */
+type RemixSession = {
+  mode: "modify" | "remix";
+  sourceLevel: VibeLevel;
+  parameters: RemixParameters;
+  record?: RemixScenarioRecord | null;
+};
+
 function applyPromptToLevel(level: VibeLevel, prompt: string): VibeLevel {
   const lower = prompt.toLowerCase();
   const next = { ...level };
@@ -70,7 +94,20 @@ function applyPromptToLevel(level: VibeLevel, prompt: string): VibeLevel {
   return next;
 }
 
-export function VibeCodeStudio({ authorName, onClose, onPublish }: VibeCodeStudioProps) {
+function levelFromStarterRecord(starter: (typeof STARTER_REMIX_SCENARIOS)[number], author: string): VibeLevel {
+  const level = createStarterLevel("budget-split", author);
+  return {
+    ...level,
+    id: starter.levelId,
+    title: starter.title,
+    author: starter.ownerName,
+    expenses: starter.parameters.selectedExpenses,
+    tags: [...new Set([...level.tags, "approved", "starter"])],
+  };
+}
+
+export function VibeCodeStudio({ authorName, creatorId, onClose, onPublish }: VibeCodeStudioProps) {
+  const remixEnabled = remixModeEnabled();
   const [tab, setTab] = useState<StudioTab>("guide");
   const [templateId, setTemplateId] = useState<VibeLevel["template"]>("explorable-puzzle");
   const [level, setLevel] = useState<VibeLevel>(() =>
@@ -81,7 +118,13 @@ export function VibeCodeStudio({ authorName, onClose, onPublish }: VibeCodeStudi
   const [status, setStatus] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
+  const [remixSession, setRemixSession] = useState<RemixSession | null>(null);
+  const [activeRecord, setActiveRecord] = useState<RemixScenarioRecord | null>(null);
+
   const community = useMemo(() => loadCommunityLevels(), [status]);
+  useMemo(() => {
+    if (remixEnabled) ensureStarterRemixScenarios();
+  }, [remixEnabled]);
 
   const requestClose = () => {
     if (dirty && !confirmLeave) {
@@ -93,9 +136,10 @@ export function VibeCodeStudio({ authorName, onClose, onPublish }: VibeCodeStudi
 
   useInputAction("cancel", requestClose);
 
-  const syncJson = (next: VibeLevel) => {
+  const syncJson = (next: VibeLevel, record?: RemixScenarioRecord | null) => {
     setLevel(next);
     setJsonText(exportLevelJson(next));
+    setActiveRecord(record ?? getRemixRecordByLevelId(next.id));
     setDirty(true);
     setConfirmLeave(false);
   };
@@ -103,7 +147,7 @@ export function VibeCodeStudio({ authorName, onClose, onPublish }: VibeCodeStudi
   const applyPrompt = () => {
     if (!prompt.trim()) return;
     const next = applyPromptToLevel(level, prompt.trim());
-    syncJson(next);
+    syncJson(next, activeRecord);
     setStatus("Applied your prompt to the level JSON — check Preview!");
     setTab("preview");
   };
@@ -112,6 +156,7 @@ export function VibeCodeStudio({ authorName, onClose, onPublish }: VibeCodeStudi
     try {
       const parsed = importLevelJson(jsonText);
       setLevel(parsed);
+      setActiveRecord(getRemixRecordByLevelId(parsed.id));
       setDirty(true);
       setStatus("JSON looks good!");
     } catch (e) {
@@ -121,11 +166,69 @@ export function VibeCodeStudio({ authorName, onClose, onPublish }: VibeCodeStudi
 
   const publish = () => {
     saveCommunityLevel(level);
-    onPublish?.(level);
+    markScenarioApproved(activeRecord?.scenarioId ?? level.id);
+    onPublish?.(level, activeRecord ?? undefined);
     setDirty(false);
     setConfirmLeave(false);
     setStatus(`Published "${level.title}" to the community gallery!`);
   };
+
+  const openRemixSession = (
+    source: VibeLevel,
+    mode: "modify" | "remix",
+    params: RemixParameters = DEFAULT_REMIX_PARAMETERS,
+    record?: RemixScenarioRecord | null,
+  ) => {
+    setRemixSession({ mode, sourceLevel: source, parameters: params, record });
+    setTab("remix");
+  };
+
+  const handleRemixApply = (patch: Partial<RemixParameters>) => {
+    if (!remixSession) return;
+    const source = buildRemixSourceFromLevel(remixSession.sourceLevel, creatorId, true);
+    const result =
+      remixSession.mode === "modify"
+        ? modifyScenario({
+            ownerId: creatorId,
+            ownerName: authorName,
+            source,
+            parameterPatch: patch,
+          })
+        : remixScenario({
+            ownerId: creatorId,
+            ownerName: authorName,
+            source,
+            parameterPatch: patch,
+          });
+
+    if (!result.ok) {
+      setStatus(result.message);
+      return;
+    }
+
+    saveCommunityLevel(result.level);
+    syncJson(result.level, result.record);
+    setRemixSession(null);
+    setTab("preview");
+    if (result.record.lineage.creatorTier === "remix") {
+      void trackRemixCreated(result.record);
+    } else {
+      void trackRemixModified(result.record);
+    }
+    setStatus(
+      result.record.lineage.creatorTier === "remix"
+        ? `Remixed "${result.record.lineage.originalScenarioTitle}" — preview your version!`
+        : `Modified scenario v${result.record.lineage.version}`,
+    );
+  };
+
+  const tabs = [
+    { id: "guide", label: "Prompt Guide", icon: "📖" },
+    { id: "edit", label: "Level JSON", icon: "{ }" },
+    { id: "preview", label: "Playtest", icon: "▶️" },
+    { id: "community", label: "Community", icon: "👥" },
+    ...(remixEnabled ? [{ id: "remix", label: "Remix Mode", icon: "🔀" }] : []),
+  ];
 
   return (
     <div className="min-h-dvh bg-slate-950 text-slate-100 p-4">
@@ -134,20 +237,22 @@ export function VibeCodeStudio({ authorName, onClose, onPublish }: VibeCodeStudi
           <div>
             <h1 className="text-2xl font-black flex items-center gap-2">
               ✨ VibeCode Studio
+              {remixEnabled ? (
+                <span className="text-xs font-normal px-2 py-0.5 rounded bg-amber-700">Remix Mode</span>
+              ) : null}
               <span className="text-xs font-normal px-2 py-0.5 rounded bg-violet-600">mini-IDE</span>
             </h1>
             <p className="text-sm text-slate-400">
-              Prompt → edit JSON → preview — inspired by creative coding tools like{" "}
-              <a href="https://github.com/voideditor/void" className="text-cyan-400 underline" target="_blank" rel="noreferrer">
-                Void
-              </a>
-              , built for kids. Esc asks before leaving unsaved work.
+              Creator ladder: Modify → Remix → Compose → Program → Professional
+              {remixEnabled ? " (Modify + Remix enabled)" : ""}
             </p>
           </div>
           <GameButton variant="outline" size="sm" onClick={requestClose}>
             Back to Hub
           </GameButton>
         </div>
+
+        {activeRecord ? <RemixAttributionBanner lineage={activeRecord.lineage} /> : null}
 
         {confirmLeave ? (
           <div
@@ -186,16 +291,7 @@ export function VibeCodeStudio({ authorName, onClose, onPublish }: VibeCodeStudi
           </div>
         ) : null}
 
-        <GameTabs
-          tabs={[
-            { id: "guide", label: "Prompt Guide", icon: "📖" },
-            { id: "edit", label: "Level JSON", icon: "{ }" },
-            { id: "preview", label: "Playtest", icon: "▶️" },
-            { id: "community", label: "Community", icon: "👥" },
-          ]}
-          activeId={tab}
-          onChange={(id) => setTab(id as StudioTab)}
-        />
+        <GameTabs tabs={tabs} activeId={tab} onChange={(id) => setTab(id as StudioTab)} />
 
         {tab === "guide" ? (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -207,7 +303,7 @@ export function VibeCodeStudio({ authorName, onClose, onPublish }: VibeCodeStudi
                     type="button"
                     onClick={() => {
                       setTemplateId(t.id);
-                      syncJson(createStarterLevel(t.id, authorName));
+                      syncJson(createStarterLevel(t.id, authorName), null);
                     }}
                     className={`w-full text-left rounded-lg border p-3 transition ${
                       templateId === t.id
@@ -252,7 +348,7 @@ export function VibeCodeStudio({ authorName, onClose, onPublish }: VibeCodeStudi
         {tab === "edit" ? (
           <GamePanel title="Level JSON (advanced)">
             <p className="text-xs text-slate-400 mb-2">
-              Edit the data directly — like a real game editor. Validate before playtesting.
+              Edit bounded level data only — remix parameters use the Remix Mode tab.
             </p>
             <textarea
               className="w-full h-[min(50vh,420px)] rounded-lg bg-slate-900 border border-slate-700 p-3 text-xs font-mono"
@@ -274,6 +370,22 @@ export function VibeCodeStudio({ authorName, onClose, onPublish }: VibeCodeStudi
               <GameButton variant="outline" onClick={publish}>
                 Publish to community
               </GameButton>
+              {remixEnabled && level.author === authorName ? (
+                <GameButton
+                  variant="secondary"
+                  data-testid="studio-modify"
+                  onClick={() =>
+                    openRemixSession(
+                      level,
+                      "modify",
+                      activeRecord?.parameters ?? DEFAULT_REMIX_PARAMETERS,
+                      activeRecord,
+                    )
+                  }
+                >
+                  Modify parameters
+                </GameButton>
+              ) : null}
             </div>
           </GamePanel>
         ) : null}
@@ -284,30 +396,137 @@ export function VibeCodeStudio({ authorName, onClose, onPublish }: VibeCodeStudi
 
         {tab === "community" ? (
           <GamePanel title="Community levels">
+            {remixEnabled ? (
+              <p className="text-xs text-amber-200/80 mb-3">
+                Approved scenarios can be remixed with constrained parameters — no scripting.
+              </p>
+            ) : null}
             {community.length === 0 ? (
               <p className="text-sm text-slate-400">No community levels yet — be the first to publish!</p>
             ) : (
               <div className="space-y-2">
-                {community.map((l) => (
-                  <button
-                    key={l.id}
-                    type="button"
-                    className="w-full text-left rounded-lg border border-slate-700 p-3 hover:border-cyan-500/50"
-                    onClick={() => {
-                      syncJson(l);
-                      setTab("preview");
-                    }}
-                  >
-                    <div className="font-bold">
-                      {l.icon} {l.title}
+                {community.map((l) => {
+                  const record = getRemixRecordByLevelId(l.id);
+                  return (
+                    <div
+                      key={l.id}
+                      className="rounded-lg border border-slate-700 p-3 hover:border-cyan-500/50"
+                    >
+                      <button
+                        type="button"
+                        className="w-full text-left"
+                        onClick={() => {
+                          syncJson(l, record);
+                          setTab("preview");
+                        }}
+                      >
+                        <div className="font-bold">
+                          {l.icon} {l.title}
+                        </div>
+                        <div className="text-xs text-slate-400">
+                          by {l.author} · {l.plays} plays · {l.template}
+                        </div>
+                      </button>
+                      {record ? <RemixAttributionBanner lineage={record.lineage} className="mt-2" /> : null}
+                      {remixEnabled ? (
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <GameButton
+                            size="sm"
+                            variant="secondary"
+                            data-testid={`remix-${l.id}`}
+                            onClick={() =>
+                              openRemixSession(
+                                l,
+                                "remix",
+                                record?.parameters ?? DEFAULT_REMIX_PARAMETERS,
+                                record,
+                              )
+                            }
+                          >
+                            Remix
+                          </GameButton>
+                          {l.author === authorName ? (
+                            <GameButton
+                              size="sm"
+                              variant="outline"
+                              onClick={() =>
+                                openRemixSession(
+                                  l,
+                                  "modify",
+                                  record?.parameters ?? DEFAULT_REMIX_PARAMETERS,
+                                  record,
+                                )
+                              }
+                            >
+                              Modify
+                            </GameButton>
+                          ) : null}
+                        </div>
+                      ) : null}
                     </div>
-                    <div className="text-xs text-slate-400">
-                      by {l.author} · {l.plays} plays · {l.template}
-                    </div>
-                  </button>
-                ))}
+                  );
+                })}
               </div>
             )}
+          </GamePanel>
+        ) : null}
+
+        {tab === "remix" && remixSession ? (
+          <GamePanel title={remixSession.mode === "remix" ? "Remix Mode" : "Modify Mode"}>
+            <RemixAttributionBanner
+              lineage={
+                remixSession.record?.lineage ?? {
+                  originalScenarioId: remixSession.sourceLevel.id,
+                  originalCreatorId: creatorId,
+                  originalCreatorName: remixSession.sourceLevel.author,
+                  originalScenarioTitle: remixSession.sourceLevel.title,
+                  remixDepth: 0,
+                  version: 1,
+                  changedParameters: {},
+                  creatorTier: remixSession.mode,
+                }
+              }
+              className="mb-4"
+            />
+            <RemixParameterPanel
+              parameters={remixSession.parameters}
+              mode={remixSession.mode}
+              onApply={handleRemixApply}
+              onCancel={() => {
+                setRemixSession(null);
+                setTab("community");
+              }}
+            />
+          </GamePanel>
+        ) : null}
+
+        {tab === "remix" && !remixSession && remixEnabled ? (
+          <GamePanel title="Approved starter scenarios">
+            <p className="text-sm text-slate-400 mb-3">
+              Remix Capital&apos;s approved starters to begin on the creator ladder.
+            </p>
+            <div className="space-y-2">
+              {STARTER_REMIX_SCENARIOS.map((starter) => {
+                const starterLevel = levelFromStarterRecord(starter, authorName);
+                return (
+                  <div key={starter.scenarioId} className="rounded-lg border border-amber-700/40 p-3">
+                    <div className="font-bold">{starter.title}</div>
+                    <p className="text-xs text-slate-400">by {starter.ownerName} · approved</p>
+                    <GameButton
+                      size="sm"
+                      className="mt-2"
+                      variant="secondary"
+                      data-testid={`remix-starter-${starter.scenarioId}`}
+                      onClick={() =>
+                        openRemixSession(starterLevel, "remix", starter.parameters, null)
+                      }
+                    >
+                      Remix starter
+                    </GameButton>
+                  </div>
+                );
+              })}
+            </div>
           </GamePanel>
         ) : null}
       </div>

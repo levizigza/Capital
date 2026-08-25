@@ -4,6 +4,10 @@ import { GameButton, GameModal, GamePanel, HudBadge } from "@/game-ui";
 import type { DecisionTimeline, DecisionEntry } from "./decisionTimeline";
 import { saveTimeline, exportTimelinesJSON } from "./decisionTimeline";
 import { SKILL_STAT_META, type SkillStatChange } from "./skillStats";
+import { reactionTargetFromDecision } from "@/social/reactions";
+import { ContextualReactionBar } from "./views/ContextualReactionBar";
+import { wwydEnabled } from "@/islands/featureFlags";
+import { isEligibleDecisionEntry } from "@/social/wwyd";
 
 // ---------------------------------------------------------------------------
 // ReplayModal — "Why it happened" post-quest/minigame decision review
@@ -18,9 +22,10 @@ import { SKILL_STAT_META, type SkillStatChange } from "./skillStats";
 type ReplayModalProps = {
   timeline: DecisionTimeline;
   onClose: () => void;
+  onStartWwyd?: (entryIndex: number) => void;
 };
 
-export default function ReplayModal({ timeline, onClose }: ReplayModalProps) {
+export default function ReplayModal({ timeline, onClose, onStartWwyd }: ReplayModalProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [saved, setSaved] = useState(false);
 
@@ -106,6 +111,24 @@ export default function ReplayModal({ timeline, onClose }: ReplayModalProps) {
                   className="space-y-3"
                 >
                   <DecisionCard entry={entry} index={activeIndex} />
+                  <ContextualReactionBar
+                    target={reactionTargetFromDecision({
+                      timelineId: timeline.id,
+                      entryTimestamp: entry.timestamp,
+                      runId: timeline.id,
+                    })}
+                  />
+                  {wwydEnabled() && isEligibleDecisionEntry(entry) && onStartWwyd ? (
+                    <GameButton
+                      variant="secondary"
+                      size="sm"
+                      motionEnabled={false}
+                      data-testid="wwyd-start"
+                      onClick={() => onStartWwyd(activeIndex)}
+                    >
+                      What Would You Do?
+                    </GameButton>
+                  ) : null}
                 </motion.div>
               </AnimatePresence>
             )}
