@@ -6,6 +6,11 @@ import type { AnalyticsEvent } from "../types";
 import { analyzeFunnel, FUNNEL_WINDOW_MS, type FunnelAnalysis } from "./funnel";
 import { analyzeFtueMetrics, FTUE_PRIMARY_METRICS, type FtueMetricsSnapshot } from "./ftue";
 import {
+  analyzeEducationalSatisfaction,
+  SATISFACTION_PRIMARY_METRICS,
+  type EducationalSatisfactionSnapshot,
+} from "./satisfaction";
+import {
   analyzeHealthDashboard,
   type HealthCategorySnapshot,
   type HealthDamageFlag,
@@ -214,6 +219,51 @@ function FtueMetricsPanel({ snap }: { snap: FtueMetricsSnapshot }) {
   );
 }
 
+function EducationalSatisfactionPanel({ snap }: { snap: EducationalSatisfactionSnapshot }) {
+  const primary: Record<(typeof SATISFACTION_PRIMARY_METRICS)[number], number | null> = {
+    educational_satisfaction_index: snap.educational_satisfaction_index,
+    decision_comprehension_rate: snap.decision_comprehension_rate,
+    causal_understanding_rate: snap.causal_understanding_rate,
+    failure_replay_rate: snap.failure_replay_rate,
+    strategy_exploration_rate: snap.strategy_exploration_rate,
+    scenario_completion_rate: snap.scenario_completion_rate,
+    voluntary_return_rate: snap.voluntary_return_rate,
+    social_learning_index: snap.social_learning_index,
+    reasoning_articulation_rate: snap.reasoning_articulation_rate,
+    strategy_discovery_rate: snap.strategy_discovery_rate,
+  };
+
+  return (
+    <div className="space-y-3" data-testid="educational-satisfaction-panel">
+      <div className="rounded-xl border-2 border-violet-700/40 bg-violet-100/90 px-3 py-3">
+        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-violet-900/80">
+          Educational Satisfaction Index
+        </p>
+        <p className="mt-1 text-3xl font-black tabular-nums text-violet-950">
+          {formatMetric("educational_satisfaction_index", snap.educational_satisfaction_index)}
+        </p>
+        <p className="mt-1 text-xs leading-relaxed text-violet-900/90">{snap.law}</p>
+        <p className="mt-2 text-[10px] text-violet-900/70">
+          Session duration (diagnostic only):{" "}
+          {snap.mean_session_duration_ms == null
+            ? "—"
+            : formatMs(snap.mean_session_duration_ms)}
+        </p>
+      </div>
+      <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
+        {SATISFACTION_PRIMARY_METRICS.filter((id) => id !== "educational_satisfaction_index").map(
+          (id) => (
+            <div key={id} className="rounded-lg bg-violet-50 px-2 py-1.5" data-testid={`es-metric-${id}`}>
+              <div className="font-medium text-violet-900">{id.replace(/_/g, " ")}</div>
+              <div className="font-mono text-violet-800">{formatMetric(id, primary[id])}</div>
+            </div>
+          ),
+        )}
+      </div>
+    </div>
+  );
+}
+
 export type AnalyticsExportViewProps = {
   onClose?: () => void;
 };
@@ -235,6 +285,7 @@ export default function AnalyticsExportView({ onClose }: AnalyticsExportViewProp
 
   const analysis = useMemo(() => analyzeFunnel(events), [events]);
   const ftueSnap = useMemo(() => analyzeFtueMetrics(events), [events]);
+  const satisfactionSnap = useMemo(() => analyzeEducationalSatisfaction(events), [events]);
   const health = useMemo(() => analyzeHealthDashboard(events), [events]);
 
   const quitSessions = useMemo(
@@ -303,6 +354,10 @@ export default function AnalyticsExportView({ onClose }: AnalyticsExportViewProp
 
           <GamePanel title="FTUE primary metrics (local)">
             <FtueMetricsPanel snap={ftueSnap} />
+          </GamePanel>
+
+          <GamePanel title="Educational Satisfaction (local)">
+            <EducationalSatisfactionPanel snap={satisfactionSnap} />
           </GamePanel>
 
           <GamePanel title={`Onboarding funnel (first ${formatMs(FUNNEL_WINDOW_MS)})`}>

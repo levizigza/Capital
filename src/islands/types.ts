@@ -78,7 +78,35 @@ export type AnalyticsEventName =
   | "anecdote_emerged"
   | "tutorial_replayed"
   | "freeplay_entered"
-  | "return_session";
+  | "return_session"
+  | "scenario_builder_started"
+  | "scenario_builder_step"
+  | "scenario_builder_playtest"
+  | "scenario_builder_completed"
+  | "scenario_validation_run"
+  | "scenario_submitted_for_review"
+  | "scenario_published_manual"
+  | "scenario_rejected"
+  | "scenario_archived"
+  | "commons_impression"
+  | "commons_open"
+  | "commons_play_start"
+  | "commons_play_complete"
+  | "commons_replay"
+  | "commons_remix"
+  | "commons_save"
+  | "commons_share"
+  | "commons_reaction"
+  /** Educational Satisfaction — docs/design/EDUCATIONAL_SATISFACTION.md */
+  | "decision_comprehension_confirmed"
+  | "causal_link_acknowledged"
+  | "alternate_strategy_attempted"
+  | "strategy_variant_selected"
+  | "decision_changed"
+  | "decision_time"
+  | "voluntary_scenario_return"
+  | "reasoning_explained"
+  | "strategy_improvement_discovered";
 
 export type AnalyticsEvent = {
   id: string;

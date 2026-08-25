@@ -23,6 +23,8 @@ export type ArcadeViewProps = {
   onBack: () => void;
   onPlayGame: (islandId: string, minigameId: string) => void;
   onOpenStudio: () => void;
+  onOpenScenarioBuilder?: () => void;
+  onOpenCommons?: () => void;
   extraGames?: CatalogGame[];
 };
 
@@ -55,6 +57,8 @@ export function ArcadeView({
   onBack,
   onPlayGame,
   onOpenStudio,
+  onOpenScenarioBuilder,
+  onOpenCommons,
   extraGames = [],
 }: ArcadeViewProps) {
   const content = useMemo(() => loadIslandsContent(), []);
@@ -116,6 +120,16 @@ export function ArcadeView({
           <GameButton variant="primary" size="sm" onClick={onOpenStudio} data-testid="open-vibe-studio">
             ✨ VibeCode Studio
           </GameButton>
+          {onOpenScenarioBuilder ? (
+            <GameButton variant="secondary" size="sm" onClick={onOpenScenarioBuilder} data-testid="open-scenario-builder">
+              🧩 Scenario Builder
+            </GameButton>
+          ) : null}
+          {onOpenCommons ? (
+            <GameButton variant="secondary" size="sm" onClick={onOpenCommons} data-testid="open-capital-commons">
+              🏛️ Capital Commons
+            </GameButton>
+          ) : null}
         </div>
 
         <GameTabs

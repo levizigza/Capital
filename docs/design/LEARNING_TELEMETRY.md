@@ -98,3 +98,4 @@ If a change only raises tutorial completion, **do not ship it as a win**.
 - `docs/design/CONCEPT_MASTERY_PEDAGOGY.md` — transfer ≠ tip click  
 - `docs/design/REFLECTION_SYSTEM.md` — Whisper A/B vs ITR  
 - `docs/design/AI_GUIDE_MINIMUM_INTERVENTION.md` — intervention levels  
+- `docs/design/EDUCATIONAL_SATISFACTION.md` — comprehension-first satisfaction KPIs (ESI)
