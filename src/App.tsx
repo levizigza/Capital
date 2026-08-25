@@ -27,6 +27,7 @@ import type { ArchetypeId } from '@/data/archetype-questions'
 // nested Suspense retry can never replace Harbor with the purple App LoadingFallback
 // (React hides the committed tree with display:none !important while fallback shows).
 import IslandsApp from '@/islands/IslandsApp'
+import { CoopBusinessExperimentView, shouldLaunchCoopExperimentFromUrl } from '@/experiments/coopBusiness'
 const EnhancedGameHub = React.lazy(() => import('@/components/EnhancedGameHub'))
 const AIChatHelper = React.lazy(() => import('@/components/AIChatHelper'))
 const ArchetypeQuiz = React.lazy(() => import('@/components/ArchetypeQuiz'))
@@ -465,6 +466,21 @@ function App() {
   }
 
   // Boot: title → cast → Ashore teach (prove controls) → Money Carpet → Harbor walk.
+  if (typeof window !== 'undefined' && shouldLaunchCoopExperimentFromUrl()) {
+    return (
+      <>
+        <Toaster position="top-left" richColors />
+        <CoopBusinessExperimentView
+          onExit={() => {
+            const url = new URL(window.location.href)
+            url.searchParams.delete('experiment')
+            window.location.href = `${url.pathname}${url.search}`
+          }}
+        />
+      </>
+    )
+  }
+
   if (showCapitalIntro && ISLANDS_ENABLED) {
     return (
       <>

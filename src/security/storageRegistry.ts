@@ -23,6 +23,7 @@ export const SENSITIVE_LOCAL_KEYS = [
   "capital_scenario_plays_v1",
   "capital_commons_telemetry_v1",
   "capital_commons_config_v1",
+  "capital_coop_business_experiment_v1",
   "capital_circles_index_v1",
   "capital_circles_active_v1",
   "vark_profile",
@@ -59,6 +60,7 @@ export const ALL_USER_DATA_KEYS = [
   "capital_kill_scenarioBuilder",
   "capital_kill_capitalCommons",
   "capital_kill_capitalCircles",
+  "capital_kill_coopBusinessExperiment",
 ] as const;
 
 /** Spark / islands KV keys (may live in spark.kv or local mock). */
