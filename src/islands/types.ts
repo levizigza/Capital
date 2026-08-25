@@ -89,7 +89,9 @@ export type AnalyticsEventName =
   | "challenge_opened"
   | "challenge_answered"
   | "choice_match"
-  | "choice_divergence";
+  | "choice_divergence"
+  | "remix_created"
+  | "remix_modified";
 
 export type AnalyticsEvent = {
   id: string;

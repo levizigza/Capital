@@ -175,6 +175,9 @@ import {
 } from "@/social/stories";
 import { createOrGetWwydChallenge, wwydEnabled } from "@/social/wwyd";
 import type { WwydChallenge } from "@/social/wwyd";
+import { ensureDeviceCreator } from "@/social/store";
+import { publishRemixScenarioToSocial } from "@/social/remix";
+import type { RemixScenarioRecord } from "@/social/remix";
 import { applyPayday, ensureLedger, hasMasteryClear, markMasteryClear, paydayHoldingsCite } from "./voyagerLedger";
 import { getMasteryGateForMinigame, type MasteryGateDef } from "./masteryGate";
 import { MasteryQuiz } from "./views/MasteryQuiz";
@@ -2729,8 +2732,10 @@ export default function IslandsApp({ userProfile, setUserProfile, onExit, onRepl
         ) : view === "studio" ? (
           <VibeCodeStudio
             authorName={userProfile.name || "Creator"}
+            creatorId={ensureDeviceCreator(userProfile.name || "Creator").id}
             onClose={() => setView("home")}
-            onPublish={(level) => {
+            onPublish={(level, record?: RemixScenarioRecord) => {
+              publishRemixScenarioToSocial(level, record, userProfile.name || "Creator");
               updateSave((prev) => {
                 const marks = prev.harborStudioMarks ?? [];
                 const next = {

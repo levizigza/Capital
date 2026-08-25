@@ -161,3 +161,22 @@ export {
   isTimelineEligibleForWwyd,
   wwydEnabled,
 } from "./wwyd";
+
+export type {
+  RemixParameters,
+  RemixScenarioRecord,
+  RemixLineage,
+  EnabledCreatorTier,
+} from "./remix";
+
+export {
+  CREATOR_LADDER,
+  ENABLED_CREATOR_TIERS,
+  DEFAULT_REMIX_PARAMETERS,
+  validateRemixParameters,
+  remixScenario,
+  modifyScenario,
+  formatRemixAttribution,
+  remixModeEnabled,
+  markScenarioApproved,
+} from "./remix";

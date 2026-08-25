@@ -19,7 +19,8 @@ export type KillSwitchId =
   | "studioGallery"
   | "partyBoard"
   | "contextualReactions"
-  | "wwyd";
+  | "wwyd"
+  | "remixMode";
 
 const RUNTIME_OVERRIDES: Partial<Record<KillSwitchId, boolean>> = {};
 
@@ -43,6 +44,8 @@ export function isKilled(id: KillSwitchId): boolean {
       return envFlag("VITE_KILL_REACTIONS");
     case "wwyd":
       return envFlag("VITE_KILL_WWYD");
+    case "remixMode":
+      return envFlag("VITE_KILL_REMIX");
     default:
       return false;
   }
@@ -68,6 +71,7 @@ export function loadPersistedKillSwitches(): void {
     "partyBoard",
     "contextualReactions",
     "wwyd",
+    "remixMode",
   ];
   for (const id of ids) {
     try {
@@ -90,6 +94,7 @@ export function allKillSwitchStates(): Record<KillSwitchId, boolean> {
     "partyBoard",
     "contextualReactions",
     "wwyd",
+    "remixMode",
   ];
   return Object.fromEntries(ids.map((id) => [id, isKilled(id)])) as Record<
     KillSwitchId,

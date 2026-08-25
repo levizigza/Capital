@@ -20,3 +20,6 @@ export { contextualReactionsEnabled } from "@/social/reactions";
 
 /** What Would You Do? decision challenges — see docs/architecture/WWYD.md */
 export { wwydEnabled } from "@/social/wwyd";
+
+/** Capital Remix Mode (Modify / Remix) — see docs/architecture/REMIX_MODE.md */
+export { remixModeEnabled } from "@/social/remix";
