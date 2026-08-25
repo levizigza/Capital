@@ -139,7 +139,7 @@ import { trackCoreLoopFirstSuccess } from "../ftueTelemetry";
 import { WorldArriveOverlay } from "./WorldArriveOverlay";
 import { SIGNATURE_TIMING } from "@/qa/signatureLoop";
 import { isKilled } from "@/sre";
-import { scenarioBuilderEnabled } from "../featureFlags";
+import { scenarioBuilderEnabled, capitalCommonsEnabled } from "../featureFlags";
 import {
   moneyStructureForIsland,
   type MoneyStructurePart,
@@ -185,6 +185,7 @@ export type HomeHubViewProps = {
   onOpenArcade: () => void;
   onOpenStudio: () => void;
   onOpenScenarioBuilder?: () => void;
+  onOpenCommons?: () => void;
   onReplayIntro?: () => void;
   /** Replay Ashore comprehension chambers from settings */
   onReplayAshoreChambers?: () => void;
@@ -246,6 +247,7 @@ export function HomeHubView({
   onOpenArcade,
   onOpenStudio,
   onOpenScenarioBuilder,
+  onOpenCommons,
   onReplayIntro,
   onReplayAshoreChambers,
   onResume,
@@ -863,9 +865,21 @@ export function HomeHubView({
                     id: "scenario_builder",
                     label: "Scenarios",
                     icon: "🧩",
-                    position: [-10.2, 0, 5.0],
+                    position: [-10.2, 0, 5.0] as [number, number, number],
                     kind: "signpost" as const,
                     accent: "#6ee7b7",
+                  } satisfies HarborHotspot,
+                ]
+              : []),
+            ...(capitalCommonsEnabled() && onOpenCommons
+              ? [
+                  {
+                    id: "commons",
+                    label: "Commons",
+                    icon: "🏛️",
+                    position: [-10.2, 0, 6.4] as [number, number, number],
+                    kind: "signpost" as const,
+                    accent: "#818cf8",
                   } satisfies HarborHotspot,
                 ]
               : []),
@@ -1051,6 +1065,7 @@ export function HomeHubView({
       openOutfitter();
     } else if (id === "studio") onOpenStudio();
     else if (id === "scenario_builder") onOpenScenarioBuilder?.();
+    else if (id === "commons") onOpenCommons?.();
     else if (id === "gallery") {
       onStudioGalleryOpened?.();
       setHubModal("gallery");

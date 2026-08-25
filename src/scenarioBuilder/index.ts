@@ -86,10 +86,9 @@ export {
 export type {
   ScenarioPublishedVersion,
   ScenarioPlayRecord,
-  DraftProvenance,
   ScenarioVisibility,
   ModerationStatus,
-} from "./types";
+} from "./provenance";
 
 export {
   publishScenarioVersion,
