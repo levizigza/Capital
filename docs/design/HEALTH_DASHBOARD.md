@@ -28,6 +28,8 @@
 
 Tutorial completion is **never** a Learning success metric.
 
+Educational Satisfaction (ESI) and component rates — see `docs/design/EDUCATIONAL_SATISFACTION.md`. Session duration stays in ENGAGEMENT only.
+
 ### BUSINESS
 
 | Metric | Source |
@@ -49,6 +51,7 @@ Unavailable business metrics must render as **— / unavailable**, never as zero
 | **HIGH LEARNING / LOW FUN** | High independent transfer + low voluntary play or weak continuation |
 | **HIGH REVENUE / LOW TRUST** | High conversion + low transfer **or** weak failure recovery |
 | **HIGH RETENTION / HIGH HINT DEPENDENCY** | High return rate + high hint dependency |
+| **HIGH DURATION / LOW SATISFACTION** | Long mean session + weak Educational Satisfaction Index |
 
 Flags are warnings, not auto-ship blockers — human review required before celebrating any single category win.
 

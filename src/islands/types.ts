@@ -96,7 +96,17 @@ export type AnalyticsEventName =
   | "commons_remix"
   | "commons_save"
   | "commons_share"
-  | "commons_reaction";
+  | "commons_reaction"
+  /** Educational Satisfaction — docs/design/EDUCATIONAL_SATISFACTION.md */
+  | "decision_comprehension_confirmed"
+  | "causal_link_acknowledged"
+  | "alternate_strategy_attempted"
+  | "strategy_variant_selected"
+  | "decision_changed"
+  | "decision_time"
+  | "voluntary_scenario_return"
+  | "reasoning_explained"
+  | "strategy_improvement_discovered";
 
 export type AnalyticsEvent = {
   id: string;
