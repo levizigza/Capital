@@ -19,7 +19,8 @@ export type KillSwitchId =
   | "studioGallery"
   | "partyBoard"
   | "scenarioBuilder"
-  | "capitalCommons";
+  | "capitalCommons"
+  | "capitalCircles";
 
 const RUNTIME_OVERRIDES: Partial<Record<KillSwitchId, boolean>> = {};
 
@@ -43,6 +44,8 @@ export function isKilled(id: KillSwitchId): boolean {
       return envFlag("VITE_KILL_SCENARIO_BUILDER");
     case "capitalCommons":
       return envFlag("VITE_KILL_CAPITAL_COMMONS");
+    case "capitalCircles":
+      return envFlag("VITE_KILL_CAPITAL_CIRCLES");
     default:
       return false;
   }
@@ -68,6 +71,7 @@ export function loadPersistedKillSwitches(): void {
     "partyBoard",
     "scenarioBuilder",
     "capitalCommons",
+    "capitalCircles",
   ];
   for (const id of ids) {
     try {
@@ -90,6 +94,7 @@ export function allKillSwitchStates(): Record<KillSwitchId, boolean> {
     "partyBoard",
     "scenarioBuilder",
     "capitalCommons",
+    "capitalCircles",
   ];
   return Object.fromEntries(ids.map((id) => [id, isKilled(id)])) as Record<
     KillSwitchId,
