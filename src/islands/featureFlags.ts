@@ -14,3 +14,6 @@ export {
   allKillSwitchStates,
   type KillSwitchId,
 } from "@/sre/flags";
+
+/** Capital Scenario Builder — guided economic scenarios — see docs/architecture/SCENARIO_BUILDER.md */
+export { scenarioBuilderEnabled } from "@/scenarioBuilder";

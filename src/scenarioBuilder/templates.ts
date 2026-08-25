@@ -1,0 +1,300 @@
+import { DEFAULT_SCENARIO_PARAMETERS } from "./parameters";
+import { createPrimitive } from "./primitives";
+import type { GuidedTemplateId, ScenarioTemplate, ScenarioTemplateId } from "./types";
+
+function template(
+  id: ScenarioTemplateId,
+  title: string,
+  tagline: string,
+  icon: string,
+  storyHook: string,
+  estimatedMinutes: number,
+  parameters: Partial<typeof DEFAULT_SCENARIO_PARAMETERS>,
+  primitives: ReturnType<typeof createPrimitive>[],
+): ScenarioTemplate {
+  return {
+    id,
+    title,
+    tagline,
+    icon,
+    storyHook,
+    estimatedMinutes,
+    defaultParameters: { ...DEFAULT_SCENARIO_PARAMETERS, ...parameters },
+    primitives,
+  };
+}
+
+/** Guided story templates — each ships pre-wired primitives + bounded defaults. */
+export const SCENARIO_TEMPLATES: ScenarioTemplate[] = [
+  template(
+    "first_apartment",
+    "First Apartment",
+    "Move out on your first paycheck.",
+    "🏠",
+    "You just landed a steady job and need to cover rent, groceries, and a small emergency cushion.",
+    4,
+    {
+      salary: 42,
+      housingCost: 24,
+      startingCash: 80,
+      characterGoal: "learn_budgeting",
+      selectedExpenses: [
+        { label: "Rent", amount: 24, bucket: "needs" },
+        { label: "Groceries", amount: 12, bucket: "needs" },
+        { label: "Utilities", amount: 8, bucket: "needs" },
+        { label: "Streaming", amount: 5, bucket: "wants" },
+      ],
+    },
+    [
+      createPrimitive("character", "You", { name: "You", ageBand: "young_adult", dependents: 0 }),
+      createPrimitive("job", "First job", { title: "Entry role", stability: "medium", growthPotential: "high" }),
+      createPrimitive("income", "Paycheck", { amount: 42, frequency: "monthly", source: "job" }),
+      createPrimitive("expense", "Rent", { amount: 24, bucket: "needs", recurring: true }),
+      createPrimitive("need", "Stable housing", { priority: "high", monthlyCost: 24 }),
+      createPrimitive("goal", "Emergency fund", { kind: "build_emergency_fund", targetAmount: 200, horizonMonths: 6 }),
+      createPrimitive("institution", "Landlord", { name: "Harbor Rentals", trustLevel: "neutral" }),
+      createPrimitive("contract", "Lease", { type: "rent", monthlyCost: 24, termMonths: 12 }),
+    ],
+  ),
+  template(
+    "starting_business",
+    "Starting a Business",
+    "Side hustle with runway pressure.",
+    "🚀",
+    "You have an idea, some savings, and monthly bills — can you keep the lights on while you grow?",
+    5,
+    {
+      salary: 35,
+      housingCost: 18,
+      startingCash: 120,
+      debt: 40,
+      characterGoal: "grow_side_income",
+      scenarioDifficulty: "hard",
+      selectedExpenses: [
+        { label: "Rent share", amount: 18, bucket: "needs" },
+        { label: "Supplies", amount: 10, bucket: "needs" },
+        { label: "Marketing", amount: 8, bucket: "wants" },
+      ],
+    },
+    [
+      createPrimitive("character", "Founder", { name: "Founder", ageBand: "adult", dependents: 0 }),
+      createPrimitive("business", "Side venture", { stage: "launch", revenue: 15, runwayMonths: 4 }),
+      createPrimitive("income", "Day job", { amount: 35, frequency: "monthly", source: "job" }),
+      createPrimitive("income", "Side revenue", { amount: 15, frequency: "monthly", source: "business" }),
+      createPrimitive("liability", "Startup loan", { balance: 40, apr: 12, minimumPayment: 5 }),
+      createPrimitive("market", "Local demand", { phase: "normal", volatility: "medium" }),
+      createPrimitive("goal", "Profitable month", { kind: "grow_side_income", targetAmount: 50, horizonMonths: 3 }),
+      createPrimitive("decision", "Invest in ads?", { prompt: "Spend on marketing this month?", stakes: "medium" }),
+      createPrimitive("consequence", "Sales spike or stall", { outcome: "variable", cashDelta: -8, debtDelta: 0 }),
+    ],
+  ),
+  template(
+    "family_emergency",
+    "Family Emergency",
+    "Unexpected costs with dependents.",
+    "🆘",
+    "A family member needs help while your regular bills keep arriving.",
+    4,
+    {
+      salary: 48,
+      housingCost: 22,
+      startingCash: 60,
+      dependents: 2,
+      characterGoal: "support_dependents",
+      eventProbabilityScale: 1.4,
+      selectedExpenses: [
+        { label: "Rent", amount: 22, bucket: "needs" },
+        { label: "Childcare", amount: 14, bucket: "needs" },
+        { label: "Medical copay", amount: 10, bucket: "needs" },
+      ],
+    },
+    [
+      createPrimitive("character", "Caregiver", { name: "Caregiver", ageBand: "adult", dependents: 2 }),
+      createPrimitive("relationship", "Family member", { role: "dependent", supportLevel: "high" }),
+      createPrimitive("income", "Salary", { amount: 48, frequency: "monthly", source: "job" }),
+      createPrimitive("need", "Medical support", { priority: "critical", monthlyCost: 10 }),
+      createPrimitive("economic_event", "Emergency bill", { kind: "medical", severity: "high", probabilityScale: 1.4 }),
+      createPrimitive("probability", "Surprise costs", { scale: 1.4, notes: "Higher event chance" }),
+      createPrimitive("goal", "Keep family stable", { kind: "support_dependents", targetAmount: 0, horizonMonths: 1 }),
+      createPrimitive("institution", "Clinic", { name: "Harbor Health", trustLevel: "high" }),
+    ],
+  ),
+  template(
+    "first_job",
+    "First Job",
+    "First paycheck, first budget.",
+    "💼",
+    "Learn to split a modest paycheck across needs, wants, and savings.",
+    3,
+    {
+      salary: 32,
+      housingCost: 0,
+      startingCash: 40,
+      characterGoal: "learn_budgeting",
+      scenarioDifficulty: "easy",
+      selectedExpenses: [
+        { label: "Transit", amount: 8, bucket: "needs" },
+        { label: "Lunch", amount: 6, bucket: "wants" },
+        { label: "Savings", amount: 10, bucket: "savings" },
+      ],
+    },
+    [
+      createPrimitive("character", "New hire", { name: "New hire", ageBand: "teen", dependents: 0 }),
+      createPrimitive("job", "First job", { title: "Part-time", stability: "low", growthPotential: "medium" }),
+      createPrimitive("income", "Hourly pay", { amount: 32, frequency: "monthly", source: "job" }),
+      createPrimitive("goal", "Learn budgeting", { kind: "learn_budgeting", targetAmount: 50, horizonMonths: 2 }),
+      createPrimitive("time", "First 90 days", { horizonMonths: 3, tick: "month" }),
+      createPrimitive("decision", "Save or spend?", { prompt: "Put money in savings this week?", stakes: "low" }),
+    ],
+  ),
+  template(
+    "debt_escape",
+    "Debt Escape",
+    "Chip away at high-interest debt.",
+    "⛓️",
+    "Minimum payments aren't enough — choose a path to freedom.",
+    5,
+    {
+      salary: 40,
+      housingCost: 20,
+      startingCash: 30,
+      debt: 180,
+      interestRate: 22,
+      characterGoal: "pay_off_debt",
+      scenarioDifficulty: "hard",
+      selectedExpenses: [
+        { label: "Rent", amount: 20, bucket: "needs" },
+        { label: "Minimum payment", amount: 18, bucket: "needs" },
+        { label: "Groceries", amount: 10, bucket: "needs" },
+      ],
+    },
+    [
+      createPrimitive("character", "Borrower", { name: "Borrower", ageBand: "adult", dependents: 0 }),
+      createPrimitive("liability", "Credit card", { balance: 180, apr: 22, minimumPayment: 18 }),
+      createPrimitive("income", "Salary", { amount: 40, frequency: "monthly", source: "job" }),
+      createPrimitive("institution", "Card issuer", { name: "Ledger Bank", trustLevel: "neutral" }),
+      createPrimitive("goal", "Debt free", { kind: "pay_off_debt", targetAmount: 0, horizonMonths: 12 }),
+      createPrimitive("decision", "Extra payment?", { prompt: "Pay more than the minimum?", stakes: "high" }),
+      createPrimitive("consequence", "Interest shrinks or grows", { outcome: "debt_delta", cashDelta: -18, debtDelta: -20 }),
+    ],
+  ),
+  template(
+    "home_purchase",
+    "Home Purchase",
+    "Save for a down payment.",
+    "🔑",
+    "Rent is stable but you want to buy — balance saving with daily costs.",
+    5,
+    {
+      salary: 55,
+      housingCost: 28,
+      startingCash: 90,
+      debt: 25,
+      interestRate: 6,
+      characterGoal: "save_for_home",
+      selectedExpenses: [
+        { label: "Rent", amount: 28, bucket: "needs" },
+        { label: "Down payment fund", amount: 15, bucket: "savings" },
+        { label: "Groceries", amount: 12, bucket: "needs" },
+      ],
+    },
+    [
+      createPrimitive("character", "Saver", { name: "Saver", ageBand: "adult", dependents: 1 }),
+      createPrimitive("asset", "Down payment fund", { value: 90, liquid: true }),
+      createPrimitive("liability", "Student loan", { balance: 25, apr: 6, minimumPayment: 4 }),
+      createPrimitive("goal", "Home down payment", { kind: "save_for_home", targetAmount: 500, horizonMonths: 24 }),
+      createPrimitive("market", "Housing market", { phase: "normal", volatility: "low" }),
+      createPrimitive("institution", "Mortgage lender", { name: "Payroll Tower Credit", trustLevel: "high" }),
+      createPrimitive("time", "Two-year horizon", { horizonMonths: 24, tick: "month" }),
+    ],
+  ),
+  template(
+    "career_change",
+    "Career Change",
+    "Trade stability for growth.",
+    "🔄",
+    "You are switching fields — income dips before it climbs.",
+    4,
+    {
+      salary: 36,
+      housingCost: 21,
+      startingCash: 70,
+      characterGoal: "grow_side_income",
+      eventProbabilityScale: 1.1,
+      selectedExpenses: [
+        { label: "Rent", amount: 21, bucket: "needs" },
+        { label: "Courses", amount: 12, bucket: "needs" },
+        { label: "Networking", amount: 6, bucket: "wants" },
+      ],
+    },
+    [
+      createPrimitive("character", "Switcher", { name: "Switcher", ageBand: "adult", dependents: 0 }),
+      createPrimitive("job", "Old role", { title: "Previous field", stability: "high", growthPotential: "low" }),
+      createPrimitive("job", "New path", { title: "Training role", stability: "low", growthPotential: "high" }),
+      createPrimitive("income", "Transition pay", { amount: 36, frequency: "monthly", source: "job" }),
+      createPrimitive("expense", "Upskilling", { amount: 12, bucket: "needs", recurring: true }),
+      createPrimitive("goal", "New career footing", { kind: "grow_side_income", targetAmount: 55, horizonMonths: 6 }),
+      createPrimitive("decision", "Take a pay cut?", { prompt: "Accept lower pay for better growth?", stakes: "medium" }),
+    ],
+  ),
+  template(
+    "economic_recession",
+    "Economic Recession",
+    "Survive a downturn.",
+    "📉",
+    "Jobs are shaky and prices creep up — stretch every dollar.",
+    5,
+    {
+      salary: 38,
+      housingCost: 23,
+      startingCash: 45,
+      debt: 60,
+      interestRate: 14,
+      economicEnvironment: "recession",
+      eventProbabilityScale: 1.6,
+      characterGoal: "build_emergency_fund",
+      scenarioDifficulty: "hard",
+      selectedExpenses: [
+        { label: "Rent", amount: 23, bucket: "needs" },
+        { label: "Groceries", amount: 14, bucket: "needs" },
+        { label: "Emergency fund", amount: 5, bucket: "savings" },
+      ],
+    },
+    [
+      createPrimitive("character", "Household", { name: "Household", ageBand: "adult", dependents: 1 }),
+      createPrimitive("market", "Recession", { phase: "recession", volatility: "high" }),
+      createPrimitive("economic_event", "Layoff risk", { kind: "job_loss", severity: "medium", probabilityScale: 1.6 }),
+      createPrimitive("probability", "Bad news frequency", { scale: 1.6, notes: "Recession events" }),
+      createPrimitive("income", "Salary", { amount: 38, frequency: "monthly", source: "job" }),
+      createPrimitive("liability", "Household debt", { balance: 60, apr: 14, minimumPayment: 8 }),
+      createPrimitive("goal", "Emergency buffer", { kind: "build_emergency_fund", targetAmount: 150, horizonMonths: 6 }),
+      createPrimitive("institution", "Employer", { name: "Payroll Tower", trustLevel: "low" }),
+    ],
+  ),
+  template(
+    "blank_canvas",
+    "Blank Canvas",
+    "Compose from primitives — unlocks after one guided build.",
+    "📝",
+    "Start from an empty economic story and add primitives yourself.",
+    8,
+    DEFAULT_SCENARIO_PARAMETERS,
+    [
+      createPrimitive("character", "Protagonist", { name: "Protagonist", ageBand: "adult", dependents: 0 }),
+      createPrimitive("goal", "Custom goal", { kind: "learn_budgeting", targetAmount: 0, horizonMonths: 3 }),
+      createPrimitive("time", "Scenario timeline", { horizonMonths: 3, tick: "month" }),
+    ],
+  ),
+];
+
+export function getScenarioTemplate(id: ScenarioTemplateId): ScenarioTemplate | undefined {
+  return SCENARIO_TEMPLATES.find((t) => t.id === id);
+}
+
+export function getGuidedTemplates(): ScenarioTemplate[] {
+  return SCENARIO_TEMPLATES.filter((t) => t.id !== "blank_canvas");
+}
+
+export function isGuidedTemplateId(id: ScenarioTemplateId): id is GuidedTemplateId {
+  return id !== "blank_canvas";
+}

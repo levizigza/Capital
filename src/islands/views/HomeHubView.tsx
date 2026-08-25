@@ -139,6 +139,7 @@ import { trackCoreLoopFirstSuccess } from "../ftueTelemetry";
 import { WorldArriveOverlay } from "./WorldArriveOverlay";
 import { SIGNATURE_TIMING } from "@/qa/signatureLoop";
 import { isKilled } from "@/sre";
+import { scenarioBuilderEnabled } from "../featureFlags";
 import {
   moneyStructureForIsland,
   type MoneyStructurePart,
@@ -183,6 +184,7 @@ export type HomeHubViewProps = {
   onOpenTravel: () => void;
   onOpenArcade: () => void;
   onOpenStudio: () => void;
+  onOpenScenarioBuilder?: () => void;
   onReplayIntro?: () => void;
   /** Replay Ashore comprehension chambers from settings */
   onReplayAshoreChambers?: () => void;
@@ -243,6 +245,7 @@ export function HomeHubView({
   onOpenTravel,
   onOpenArcade,
   onOpenStudio,
+  onOpenScenarioBuilder,
   onReplayIntro,
   onReplayAshoreChambers,
   onResume,
@@ -854,6 +857,18 @@ export function HomeHubView({
               kind: "signpost" as const,
               accent: "#fde68a",
             } satisfies HarborHotspot,
+            ...(scenarioBuilderEnabled() && onOpenScenarioBuilder
+              ? [
+                  {
+                    id: "scenario_builder",
+                    label: "Scenarios",
+                    icon: "🧩",
+                    position: [-10.2, 0, 5.0],
+                    kind: "signpost" as const,
+                    accent: "#6ee7b7",
+                  } satisfies HarborHotspot,
+                ]
+              : []),
           ]
         : []),
       {
@@ -1035,6 +1050,7 @@ export function HomeHubView({
       // Discovery only — never a guided Ashore gate.
       openOutfitter();
     } else if (id === "studio") onOpenStudio();
+    else if (id === "scenario_builder") onOpenScenarioBuilder?.();
     else if (id === "gallery") {
       onStudioGalleryOpened?.();
       setHubModal("gallery");

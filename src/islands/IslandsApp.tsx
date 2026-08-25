@@ -22,6 +22,8 @@ import { PartyRewardOverlay } from "./views/PartyRewardOverlay";
 import { MinigameFailOverlay } from "./views/MinigameFailOverlay";
 import { ArcadeView } from "./platform/ArcadeView";
 import { VibeCodeStudio } from "./studio/VibeCodeStudio";
+import { ScenarioBuilderWizard } from "./studio/ScenarioBuilderWizard";
+import { scenarioBuilderEnabled } from "./featureFlags";
 import { IslandThemeProvider } from "./themes/IslandThemeProvider";
 import { getIslandTheme } from "./themes/islandThemes";
 import type { CapitalCharacter } from "./character";
@@ -223,7 +225,7 @@ type IslandsAppProps = {
   onReplayIntro?: () => void;
 };
 
-type View = "home" | "travel" | "voyage" | "explore" | "island" | "chapter" | "arcade" | "studio";
+type View = "home" | "travel" | "voyage" | "explore" | "island" | "chapter" | "arcade" | "studio" | "scenarioBuilder";
 type VoyageReturn = "home" | "travel" | "island" | "chapter" | "explore";
 type MinigameSource = "board" | "arcade" | "dialogue" | "qa" | "structure" | null;
 
@@ -490,7 +492,7 @@ export default function IslandsApp({ userProfile, setUserProfile, onExit, onRepl
       });
       return;
     }
-    if (view === "arcade" || view === "studio") {
+    if (view === "arcade" || view === "studio" || view === "scenarioBuilder") {
       capitalMusic.playPlace({ kind: "harbor" });
     }
   }, [view, activeIslandId, dialogueState.open, save?.chapterQuietPending]);
@@ -537,7 +539,9 @@ export default function IslandsApp({ userProfile, setUserProfile, onExit, onRepl
             ? "islands_arcade"
             : view === "studio"
               ? "islands_studio"
-              : `islands_play:${activeIslandId ?? "unknown"}`;
+              : view === "scenarioBuilder"
+                ? "islands_scenario_builder"
+                : `islands_play:${activeIslandId ?? "unknown"}`;
     void trackScreenEnter(screen, {
       view,
       islandId: activeIslandId ?? undefined,
@@ -2588,6 +2592,9 @@ export default function IslandsApp({ userProfile, setUserProfile, onExit, onRepl
             onOpenTravel={() => setView("travel")}
             onOpenArcade={() => setView("arcade")}
             onOpenStudio={() => setView("studio")}
+            onOpenScenarioBuilder={
+              scenarioBuilderEnabled() ? () => setView("scenarioBuilder") : undefined
+            }
             onReplayIntro={onReplayIntro}
             onReplayAshoreChambers={() => {
               void trackFtue("tutorial_replayed", { source: "settings" });
@@ -2690,6 +2697,9 @@ export default function IslandsApp({ userProfile, setUserProfile, onExit, onRepl
             onBack={() => setView("home")}
             onPlayGame={(islandId, minigameId) => void playArcadeGame(islandId, minigameId as MinigameId)}
             onOpenStudio={() => setView("studio")}
+            onOpenScenarioBuilder={
+              scenarioBuilderEnabled() ? () => setView("scenarioBuilder") : undefined
+            }
           />
         ) : view === "studio" ? (
           <VibeCodeStudio
@@ -2712,6 +2722,12 @@ export default function IslandsApp({ userProfile, setUserProfile, onExit, onRepl
               });
               toast.success("Harbor stamped your Studio mark on the plaza!");
             }}
+          />
+        ) : view === "scenarioBuilder" && scenarioBuilderEnabled() ? (
+          <ScenarioBuilderWizard
+            ownerId={`cr_${(userProfile.name || "creator").replace(/\s+/g, "_").toLowerCase().slice(0, 24)}`}
+            ownerName={userProfile.name || "Creator"}
+            onClose={() => setView("home")}
           />
         ) : view === "explore" && activeIsland && !(activeMinigameId && activeMinigameDef && usesCourseWorld(activeMinigameDef.componentId)) ? (
           <IslandThemeProvider islandId={activeIsland.id} themeId={activeIsland.themeId}>
