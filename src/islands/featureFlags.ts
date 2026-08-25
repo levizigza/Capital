@@ -14,3 +14,9 @@ export {
   allKillSwitchStates,
   type KillSwitchId,
 } from "@/sre/flags";
+
+/** Async contextual reactions on shared Decisions and Run Stories — see docs/architecture/CONTEXTUAL_REACTIONS.md */
+export { contextualReactionsEnabled } from "@/social/reactions";
+
+/** What Would You Do? decision challenges — see docs/architecture/WWYD.md */
+export { wwydEnabled } from "@/social/wwyd";
