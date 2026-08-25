@@ -4,6 +4,7 @@
  */
 
 import type { ScenarioParameters } from "./parameters";
+import type { ScenarioPublicationState } from "./workflow/types";
 import type { VibeLevel } from "@/islands/studio/levelSchema";
 
 /** Reusable scenario primitives — architecture supports future depth. */
@@ -98,6 +99,8 @@ export type ScenarioDraft = {
   parameters: ScenarioParameters;
   /** True when user finished playtest from a guided template */
   guidedComplete?: boolean;
+  /** Creator validation / publish workflow state */
+  publication?: ScenarioPublicationState;
   createdAt: string;
   updatedAt: string;
 };

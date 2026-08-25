@@ -82,7 +82,12 @@ export type AnalyticsEventName =
   | "scenario_builder_started"
   | "scenario_builder_step"
   | "scenario_builder_playtest"
-  | "scenario_builder_completed";
+  | "scenario_builder_completed"
+  | "scenario_validation_run"
+  | "scenario_submitted_for_review"
+  | "scenario_published_manual"
+  | "scenario_rejected"
+  | "scenario_archived";
 
 export type AnalyticsEvent = {
   id: string;

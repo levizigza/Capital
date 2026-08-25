@@ -23,11 +23,14 @@ import {
   summarizePrimitives,
   updateScenarioDraft,
   updateScenarioParameters,
+  getScenarioDraft,
   type ScenarioDraft,
   type ScenarioTemplateId,
   type ScenarioValidationIssue,
   type WizardStep,
 } from "@/scenarioBuilder";
+import { createInitialPublicationState } from "@/scenarioBuilder/workflow";
+import { ScenarioPublicationPanel } from "./ScenarioPublicationPanel";
 
 export type ScenarioBuilderWizardProps = {
   ownerId: string;
@@ -133,7 +136,7 @@ export function ScenarioBuilderWizard({ ownerId, ownerName, onClose }: ScenarioB
     setPlayLevel(result.level);
     setDraft({ ...result.draft, step: "playtest" });
     setStatus(
-      `Playtest ready — monthly net $${Math.round(result.monthlyNet)} (costs $${Math.round(result.monthlyOut)}).`,
+      `Playtest complete (${result.draft.publication?.completedTestRuns ?? 1} run(s)) — run validation to update publication status.`,
     );
   };
 
@@ -413,8 +416,21 @@ export function ScenarioBuilderWizard({ ownerId, ownerName, onClose }: ScenarioB
               </ul>
               <p className="text-xs text-slate-500">{summarizePrimitives(draft.primitives)}</p>
             </div>
+
+            <ScenarioPublicationPanel
+              draftId={draft.draftId}
+              publication={draft.publication ?? createInitialPublicationState()}
+              onPublicationChange={(publication) =>
+                setDraft((d) => (d ? { ...d, publication } : d))
+              }
+              onValidate={() => {
+                const refreshed = getScenarioDraft(draft.draftId);
+                if (refreshed) setDraft(refreshed);
+              }}
+            />
+
             <p className="text-xs text-slate-400 mt-3">
-              Draft only — public publishing is not available in this iteration. Playtest locally to verify your story.
+              Complete validation gates and a playtest before submitting for review. Publishing requires a separate manual step.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <GameButton variant="outline" onClick={() => goToStep("expenses")}>

@@ -16,6 +16,8 @@ import type {
   ScenarioTemplateId,
   WizardStep,
 } from "./types";
+import { invalidatePublicationOnEdit, recordCreatorPlaytestRun } from "./workflow/service";
+import { createInitialPublicationState } from "./workflow/types";
 import {
   trackScenarioBuilderCompleted,
   trackScenarioBuilderPlaytest,
@@ -72,6 +74,7 @@ export function createScenarioDraft(opts: {
       ...template.defaultParameters,
       selectedExpenses: template.defaultParameters.selectedExpenses.map((e) => ({ ...e })),
     },
+    publication: createInitialPublicationState(),
     createdAt: now,
     updatedAt: now,
   };
@@ -124,7 +127,8 @@ export function updateScenarioDraft(
   }
 
   const draft = upsertScenarioDraft(validated.draft);
-  return { ok: true, draft };
+  invalidatePublicationOnEdit(draftId);
+  return { ok: true, draft: getScenarioDraft(draftId) ?? draft };
 }
 
 export function updateScenarioParameters(
@@ -153,18 +157,24 @@ export function runScenarioPlaytest(draftId: string): PlaytestResult {
   }
 
   const { monthlyNet, monthlyOut } = monthlyEconomics(result.draft.parameters);
-  upsertScenarioDraft({ ...result.draft, step: "playtest" });
+  recordCreatorPlaytestRun(draftId);
+  const afterPlaytest = getScenarioDraft(draftId);
+  const saved = upsertScenarioDraft({
+    ...result.draft,
+    step: "playtest",
+    publication: afterPlaytest?.publication ?? result.draft.publication,
+  });
 
   if (isGuidedTemplateId(result.draft.templateId)) {
     markGuidedBuildComplete();
   }
-  void trackScenarioBuilderPlaytest(result.draft);
-  void trackScenarioBuilderCompleted(result.draft);
+  void trackScenarioBuilderPlaytest(saved);
+  void trackScenarioBuilderCompleted(saved);
 
   return {
     ok: true,
     level: result.level,
-    draft: result.draft,
+    draft: saved,
     monthlyNet,
     monthlyOut,
   };

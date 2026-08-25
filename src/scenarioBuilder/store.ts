@@ -1,4 +1,5 @@
 import type { ScenarioBuilderStoreV1, ScenarioDraft } from "./types";
+import { createInitialPublicationState } from "./workflow/types";
 import {
   SCENARIO_BUILDER_SCHEMA_VERSION,
   SCENARIO_BUILDER_STORE_KEY,
@@ -46,10 +47,17 @@ export function markGuidedBuildComplete(): void {
   writeStore(store);
 }
 
+function normalizeDraft(draft: ScenarioDraft): ScenarioDraft {
+  return {
+    ...draft,
+    publication: draft.publication ?? createInitialPublicationState(),
+  };
+}
+
 export function upsertScenarioDraft(draft: ScenarioDraft): ScenarioDraft {
   const store = readStore();
   const idx = store.drafts.findIndex((d) => d.draftId === draft.draftId);
-  const next = { ...draft, updatedAt: new Date().toISOString() };
+  const next = normalizeDraft({ ...draft, updatedAt: new Date().toISOString() });
   if (idx >= 0) store.drafts[idx] = next;
   else store.drafts.unshift(next);
   store.drafts = store.drafts.slice(0, MAX_DRAFTS);
@@ -58,7 +66,8 @@ export function upsertScenarioDraft(draft: ScenarioDraft): ScenarioDraft {
 }
 
 export function getScenarioDraft(draftId: string): ScenarioDraft | null {
-  return readStore().drafts.find((d) => d.draftId === draftId) ?? null;
+  const draft = readStore().drafts.find((d) => d.draftId === draftId) ?? null;
+  return draft ? normalizeDraft(draft) : null;
 }
 
 export function deleteScenarioDraft(draftId: string): void {

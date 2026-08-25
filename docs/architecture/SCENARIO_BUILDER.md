@@ -62,7 +62,32 @@ Two layers:
 1. **Schema** — Zod bounds on `ScenarioParameters` + primitive data keys  
 2. **Simulation sanity** — housing ≤ salary, monthly net floor, debt vs cash, needs expense, dependents vs salary  
 
-## Storage
+## Publication workflow
+
+Scenarios cannot be submitted for public publishing until **all seven gates** pass:
+
+| Gate | Check |
+|------|-------|
+| Schema | Draft compiles and parameters validate |
+| Decisions reachable | Every decision has consequences |
+| References | No broken primitive links or duplicate ids |
+| Economic bounds | 12-month stress stays within supported limits |
+| Playtest completed | Creator finished ≥1 test run |
+| Content safety | No scripts, profanity, or spam patterns |
+| Metadata | Title, description, character, icon, creator complete |
+
+### Statuses
+
+`DRAFT` → `VALIDATING` → `PLAYTEST_REQUIRED` (if only playtest missing) → `READY_FOR_REVIEW` (after manual submit) → `PUBLISHED` (manual publish only)
+
+Also: `REJECTED`, `ARCHIVED`
+
+Validation failures are stored in **human-readable** messages on the draft. **Publishing is never automatic** — creators must explicitly submit for review, then publish.
+
+Module: `src/scenarioBuilder/workflow/`
+
+UI: `ScenarioPublicationPanel` on the Review step
+
 
 - Key: `capital_scenario_builder_v1`
 - Drafts only — no community gallery, no social publish

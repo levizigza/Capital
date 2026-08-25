@@ -62,6 +62,26 @@ export {
   deleteScenarioDraft,
 } from "./store";
 
+export {
+  SCENARIO_STATUSES,
+  PUBLISH_GATE_CHECKS,
+  STATUS_LABELS,
+  CHECK_LABELS,
+  createInitialPublicationState,
+  runScenarioValidation,
+  recordCreatorPlaytestRun,
+  submitScenarioForReview,
+  publishScenarioManual,
+  rejectScenario,
+  archiveScenario,
+  runValidationPipeline,
+  allPublishGatesPassed,
+  type ScenarioStatus,
+  type ScenarioPublicationState,
+  type ValidationFailure,
+  type PublishGateCheckId,
+} from "./workflow";
+
 export { scenarioBuilderEnabled } from "./flags";
 
 export {
