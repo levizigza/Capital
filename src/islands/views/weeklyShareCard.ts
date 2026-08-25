@@ -15,8 +15,11 @@ export type HarborFeltCardOpts = {
   chapter?: string | null;
   scarId?: string;
   islandId?: string;
-  /** Prefer explicit organ when chapter string is ambiguous. */
   organId?: MoneyOrganId | null;
+  /** Chosen Take path — shown on share artifact. */
+  chosenLabel?: string | null;
+  chosenFootprint?: string | null;
+  socialPrompt?: string | null;
 };
 
 export async function downloadWeeklyShareCard(opts: {
@@ -67,6 +70,8 @@ export function feltCardCopy(opts: HarborFeltCardOpts): {
   retell: string;
   chapter: string;
   tagline: string;
+  chosenLine: string | null;
+  promptLine: string;
 } {
   const organ = resolveFeltOrgan(opts);
   const retell = coldRetellLine({
@@ -91,6 +96,10 @@ export function feltCardCopy(opts: HarborFeltCardOpts): {
     retell,
     chapter: opts.chapter || "Harbor Haven",
     tagline: organTagline(organ),
+    chosenLine: opts.chosenLabel
+      ? `You chose: ${opts.chosenLabel}${opts.chosenFootprint ? ` · ${opts.chosenFootprint}` : ""}`
+      : null,
+    promptLine: opts.socialPrompt ?? "What would you have done?",
   };
 }
 
@@ -108,6 +117,8 @@ export async function buildHarborFeltCardBlob(opts: HarborFeltCardOpts): Promise
     chapter: copy.chapter,
     kidSentence: copy.kid,
     sealWord: copy.seal,
+    chosenLine: copy.chosenLine,
+    promptLine: copy.promptLine,
   });
 }
 
@@ -188,6 +199,8 @@ async function paintCard(opts: {
   chapter?: string;
   kidSentence?: string;
   sealWord?: string;
+  chosenLine?: string | null;
+  promptLine?: string | null;
 }): Promise<Blob> {
   const w = 1080;
   const h = 1080;
@@ -255,6 +268,17 @@ async function paintCard(opts: {
     ctx.font = "600 30px Georgia, serif";
     const retell = opts.lines[1] ?? opts.lines[0] ?? "";
     y = wrapText(ctx, retell, 64, y, w - 128, 38) + 10;
+
+    if (opts.chosenLine) {
+      ctx.fillStyle = "rgba(255,253,246,0.85)";
+      ctx.font = "600 24px system-ui, sans-serif";
+      y = wrapText(ctx, opts.chosenLine, 64, y, w - 128, 30) + 8;
+    }
+    if (opts.promptLine) {
+      ctx.fillStyle = tone.glow;
+      ctx.font = "700 22px Georgia, serif";
+      y = wrapText(ctx, opts.promptLine, 64, y, w - 128, 28) + 8;
+    }
 
     ctx.fillStyle = `${tone.seal}`;
     ctx.font = "700 26px system-ui, sans-serif";

@@ -78,7 +78,14 @@ export type AnalyticsEventName =
   | "anecdote_emerged"
   | "tutorial_replayed"
   | "freeplay_entered"
-  | "return_session";
+  | "return_session"
+  /** Community seed loop — shareable decisions (Phase 0) */
+  | "community_felt_share_opened"
+  | "community_share_completed"
+  | "community_witness_stamped"
+  | "community_alternate_started"
+  | "community_alternate_completed"
+  | "community_take_challenge_posted";
 
 export type AnalyticsEvent = {
   id: string;

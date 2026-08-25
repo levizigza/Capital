@@ -41,6 +41,10 @@ export const FamilyWitnessSchema = z
     reaction: z.enum(["cheer", "caution", "curious"]),
     scarLabel: z.string().min(1).max(120),
     at: isoDate,
+    scarId: z.string().min(1).max(128).optional(),
+    takeKey: z.string().min(1).max(64).optional(),
+    chosenChoiceId: z.string().min(1).max(64).optional(),
+    alternateChoiceId: z.string().min(1).max(64).optional(),
   })
   .strict();
 

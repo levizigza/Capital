@@ -41,6 +41,7 @@ export const ALL_USER_DATA_KEYS = [
   "capital_ftue_v1_dismissed",
   "capital_ftue_core_loop_v1",
   "capital_sre_events_v1",
+  "capital_community_seed_v1",
   "capital_kill_harbor3d",
   "capital_kill_serviceWorker",
   "capital_kill_telemetry",

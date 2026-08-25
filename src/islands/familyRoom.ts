@@ -32,7 +32,8 @@ export type FamilyChallengeKind =
   | "studio_clear"
   | "freedom_seal"
   | "cove_take"
-  | "digression_pair";
+  | "digression_pair"
+  | "take_alternate";
 
 export type FamilyChallenge = {
   id: string;
@@ -51,6 +52,10 @@ export type FamilyWitness = {
   reaction: FamilyWitnessReaction;
   scarLabel: string;
   at: string;
+  scarId?: string;
+  takeKey?: string;
+  chosenChoiceId?: string;
+  alternateChoiceId?: string;
 };
 
 export type FamilyRoom = {
@@ -238,6 +243,7 @@ export const FAMILY_CHALLENGE_KIND_LABEL: Record<FamilyChallengeKind, string> = 
   freedom_seal: "Earn the Freedom Seal",
   cove_take: "Finish a spine Take (Cove or Paycheck)",
   digression_pair: "Fill a digression myth-shelf pair together",
+  take_alternate: "Try the alternate Take — what would you have done?",
 };
 
 /** Replace the single active challenge — human sets what matters; no ladder. */
@@ -300,6 +306,10 @@ export function recordShareWitness(opts: {
   witnessName: string;
   reaction: FamilyWitnessReaction;
   scarLabel: string;
+  scarId?: string;
+  takeKey?: string;
+  chosenChoiceId?: string;
+  alternateChoiceId?: string;
 }): FamilyRoom | null {
   const room = getActiveFamilyRoom();
   if (!room) return null;
@@ -308,6 +318,10 @@ export function recordShareWitness(opts: {
     reaction: opts.reaction,
     scarLabel: sanitizePlainText(opts.scarLabel, 120) || "a Take",
     at: new Date().toISOString(),
+    scarId: opts.scarId,
+    takeKey: opts.takeKey,
+    chosenChoiceId: opts.chosenChoiceId,
+    alternateChoiceId: opts.alternateChoiceId,
   };
   const witnesses = [witness, ...(room.witnesses ?? [])].slice(0, 24);
   return persistRoom({ ...room, witnesses });
@@ -316,6 +330,22 @@ export function recordShareWitness(opts: {
 export function familyWitnessMythLine(witness: FamilyWitness | null | undefined): string | null {
   if (!witness) return null;
   return `${witness.witnessName} ${WITNESS_REACTION_LABEL[witness.reaction].toLowerCase()} on “${witness.scarLabel}.”`;
+}
+
+export function postTakeAlternateChallenge(opts: {
+  authorName: string;
+  scarLabel: string;
+  alternateLabel: string;
+}): FamilyRoom | null {
+  const label = sanitizePlainText(
+    `Alternate Take: “${opts.scarLabel}” — try ${opts.alternateLabel}`,
+    120,
+  );
+  return postFamilyChallenge({
+    authorName: opts.authorName,
+    kind: "take_alternate",
+    targetLabel: label || FAMILY_CHALLENGE_KIND_LABEL.take_alternate,
+  });
 }
 
 export function familyChallengeBlurb(challenge: FamilyChallenge | null | undefined): string | null {

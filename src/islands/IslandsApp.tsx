@@ -2659,6 +2659,7 @@ export default function IslandsApp({ userProfile, setUserProfile, onExit, onRepl
             structurePlayLocked={Boolean(activeMinigameId)}
             onOpenEditor={import.meta.env.DEV ? () => setShowEditor(true) : undefined}
             onTalkNpc={(npcId) => void openNpcDialogue(npcId)}
+            onDismissTalk={closeDialogue}
             talkOpen={dialogueState.open}
             a11y={a11y}
             updateA11y={updateA11y}
