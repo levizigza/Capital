@@ -123,3 +123,26 @@ export {
   trackStoryShared,
   STORY_TEMPLATES,
 } from "./stories";
+
+export type {
+  ReactionDefinition,
+  ReactionTargetKind,
+  ReactionTargetRef,
+  ReactionView,
+  ReactionViewerContext,
+  ReactorIdentity,
+} from "./reactions";
+
+export {
+  REACTION_VOCABULARY,
+  getActiveReactionVocabulary,
+  buildReactionView,
+  setContextualReaction,
+  removeContextualReaction,
+  reactionTargetFromRunStory,
+  reactionTargetFromDecision,
+  resolveReactorIdentity,
+  resolveReactorIdentitySync,
+  contextualReactionsEnabled,
+  trackReactionViewed,
+} from "./reactions";

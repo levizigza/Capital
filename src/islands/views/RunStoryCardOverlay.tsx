@@ -14,7 +14,9 @@ import {
   trackStoryOpened,
   trackStoryShared,
 } from "@/social/stories";
+import { reactionTargetFromRunStory } from "@/social/reactions";
 import { playCapitalSfx } from "../audio/capitalSfx";
+import { ContextualReactionBar } from "./ContextualReactionBar";
 import { useOverlayEscape } from "./useOverlayEscape";
 
 type Props = {
@@ -130,6 +132,10 @@ export function RunStoryCardOverlay({ card, onClose }: Props) {
             <p className="text-xs font-mono text-gray-400">
               run {card.runId.slice(0, 20)}… · decision {card.decisionId.slice(0, 20)}…
             </p>
+            <ContextualReactionBar
+              target={reactionTargetFromRunStory(card)}
+              visible={revealed}
+            />
           </>
         )}
       </div>

@@ -81,7 +81,10 @@ export type AnalyticsEventName =
   | "return_session"
   | "story_generated"
   | "story_opened"
-  | "story_shared";
+  | "story_shared"
+  | "reaction_set"
+  | "reaction_removed"
+  | "reaction_viewed";
 
 export type AnalyticsEvent = {
   id: string;
