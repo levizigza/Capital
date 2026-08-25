@@ -1,0 +1,109 @@
+export type {
+  SocialObject,
+  SocialObjectKind,
+  SocialObjectStore,
+  SocialObjectEnvelope,
+  SocialVisibility,
+  SocialPermissions,
+  SocialProvenance,
+  ParentRef,
+  RemixSource,
+  ShareMetadata,
+  ModerationState,
+  LegacyRef,
+  CreatorObject,
+  CircleObject,
+  WorldObject,
+  ScenarioObject,
+  RunObject,
+  DecisionObject,
+  EventObject,
+} from "./types";
+
+export {
+  SOCIAL_OBJECT_KINDS,
+  SOCIAL_VISIBILITIES,
+  MODERATION_STATUSES,
+  SOCIAL_STORE_SCHEMA_VERSION,
+  SOCIAL_STORE_KEY,
+} from "./types";
+
+export {
+  createSocialObjectId,
+  parseSocialObjectKind,
+  isSocialObjectId,
+} from "./ids";
+
+export {
+  defaultOwnerPermissions,
+  defaultAudiencePermissions,
+} from "./permissions";
+
+export {
+  stableStringify,
+  computeContentHash,
+  computeContentHashSync,
+  createProvenance,
+} from "./provenance";
+
+export {
+  ALLOWED_PARENT_KINDS,
+  REQUIRED_PARENT_KIND,
+  validateParentKinds,
+  isValidHierarchy,
+  parentRef,
+  collectAncestorIds,
+} from "./hierarchy";
+
+export {
+  SocialObjectSchema,
+  SocialObjectStoreV1Schema,
+  parseSocialObject,
+  parseSocialObjectStore,
+  safeParseSocialObject,
+} from "./schema";
+
+export {
+  createCreatorObject,
+  createCircleObject,
+  createWorldObject,
+  createScenarioObject,
+  createRunObject,
+  createDecisionObject,
+  createEventObject,
+  bumpSocialObjectVersion,
+  createRemixSource,
+} from "./create";
+
+export {
+  migrateSocialObjectStore,
+  emptyStoreV1,
+  type MigrationResult,
+} from "./migrations/index";
+
+export {
+  loadSocialObjectStore,
+  persistSocialObjectStore,
+  ensureDeviceCreator,
+  upsertSocialObject,
+  getSocialObject,
+  deleteSocialObject,
+  querySocialObjectsByKind,
+  querySocialObjectsByOwner,
+  querySocialObjectsByParent,
+  findByLegacyRef,
+  resetSocialObjectStoreForTests,
+  setSocialObjectStoreForTests,
+  createEphemeralOwnerId,
+} from "./store";
+
+export {
+  socialObjectFromVibeLevel,
+  socialObjectFromIslandDefinition,
+  socialObjectFromScenarioEvent,
+  socialObjectFromDecisionTimeline,
+  socialObjectFromDecisionEntry,
+  socialObjectFromFamilyRoom,
+  socialObjectFromHarborScarEvent,
+  remixScenarioObject,
+} from "./adapters/legacy";
