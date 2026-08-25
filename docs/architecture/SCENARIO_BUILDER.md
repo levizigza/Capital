@@ -105,6 +105,11 @@ VITE_KILL_SCENARIO_BUILDER=1   # SRE kill switch
 - `scenario_builder_step`
 - `scenario_builder_playtest`
 - `scenario_builder_completed`
+- `scenario_validation_run`
+- `scenario_submitted_for_review`
+- `scenario_published_manual`
+- `scenario_rejected`
+- `scenario_archived`
 
 ## Module layout
 
@@ -120,13 +125,14 @@ src/scenarioBuilder/
   store.ts          — local draft persistence
   flags.ts          — feature flag
   telemetry.ts
+  workflow/         — publish gates, statuses, manual submit/publish
 ```
 
-UI: `src/islands/studio/ScenarioBuilderWizard.tsx`
+UI: `src/islands/studio/ScenarioBuilderWizard.tsx`, `ScenarioPublicationPanel.tsx`
 
 ## Out of scope (this iteration)
 
-- Public publishing / moderation  
+- Automatic publishing or moderation backend  
 - Arbitrary scripting or JSON editing  
 - Full ledger/minigame simulation injection (playtest uses budget-split preview today)
 
