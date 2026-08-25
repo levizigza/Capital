@@ -9,6 +9,10 @@
 import type { AnalyticsEvent } from "../types";
 import { analyzeFunnel, groupEventsBySession } from "./funnel";
 import { analyzeFtueMetrics, type FtueMetricsSnapshot } from "./ftue";
+import {
+  analyzeEducationalSatisfaction,
+  type EducationalSatisfactionSnapshot,
+} from "./satisfaction";
 
 export type HealthCategoryId = "engagement" | "learning" | "business";
 
@@ -28,7 +32,8 @@ export type HealthDamageFlagId =
   | "high_fun_low_learning"
   | "high_learning_low_fun"
   | "high_revenue_low_trust"
-  | "high_retention_high_hint_dependency";
+  | "high_retention_high_hint_dependency"
+  | "high_duration_low_satisfaction";
 
 export type HealthDamageFlag = {
   id: HealthDamageFlagId;
@@ -50,6 +55,7 @@ export type HealthDashboardSnapshot = {
   /** Explicit reminder for export / UI */
   law: string;
   ftue: FtueMetricsSnapshot;
+  satisfaction: EducationalSatisfactionSnapshot;
   sessions: number;
 };
 
@@ -144,6 +150,8 @@ export function evaluateHealthDamageFlags(input: {
   hintDependency: number | null;
   conversion: number | null;
   failureRecovery: number | null;
+  educationalSatisfaction?: number | null;
+  meanSessionDurationMs?: number | null;
 }): HealthDamageFlag[] {
   const flags: HealthDamageFlag[] = [];
   const {
@@ -154,6 +162,8 @@ export function evaluateHealthDamageFlags(input: {
     hintDependency,
     conversion,
     failureRecovery,
+    educationalSatisfaction,
+    meanSessionDurationMs,
   } = input;
 
   const funHigh = isHigh(voluntaryPlay) || isHigh(continuation);
@@ -196,12 +206,24 @@ export function evaluateHealthDamageFlags(input: {
     });
   }
 
+  const longSession =
+    meanSessionDurationMs != null && meanSessionDurationMs >= 20 * 60_000;
+  if (longSession && isLow(educationalSatisfaction ?? null)) {
+    flags.push({
+      id: "high_duration_low_satisfaction",
+      title: "HIGH DURATION / LOW SATISFACTION",
+      detail:
+        "Sessions run long while Educational Satisfaction is weak — time-on-task without comprehension.",
+    });
+  }
+
   return flags;
 }
 
 /** Build the three-category dashboard from local analytics events. */
 export function analyzeHealthDashboard(events: AnalyticsEvent[]): HealthDashboardSnapshot {
   const ftue = analyzeFtueMetrics(events);
+  const satisfaction = analyzeEducationalSatisfaction(events);
   const funnel = analyzeFunnel(events);
   const continuation = sessionContinuation(events);
   const voluntaryPlay = ftue.freeplay_conversion;
@@ -285,6 +307,20 @@ export function analyzeHealthDashboard(events: AnalyticsEvent[]): HealthDashboar
         inverted: true,
         note: "Higher is worse for autonomy",
       },
+      {
+        id: "educational_satisfaction_index",
+        label: "Educational Satisfaction",
+        value: satisfaction.educational_satisfaction_index,
+        unit: "rate",
+        note: "ESI — excludes session duration; see ES panel",
+      },
+      {
+        id: "strategy_exploration_rate",
+        label: "Strategy exploration",
+        value: satisfaction.strategy_exploration_rate,
+        unit: "rate",
+        note: "Alternate paths tried — not single-path grinding",
+      },
     ],
   };
 
@@ -331,6 +367,8 @@ export function analyzeHealthDashboard(events: AnalyticsEvent[]): HealthDashboar
     hintDependency,
     conversion: shop.conversion,
     failureRecovery: decisionImprovement,
+    educationalSatisfaction: satisfaction.educational_satisfaction_index,
+    meanSessionDurationMs: satisfaction.mean_session_duration_ms,
   });
 
   return {
@@ -340,6 +378,7 @@ export function analyzeHealthDashboard(events: AnalyticsEvent[]): HealthDashboar
     flags,
     law: "Never optimize one category while ignoring damage to another.",
     ftue,
+    satisfaction,
     sessions: ftue.sessions || funnel.totalSessions,
   };
 }

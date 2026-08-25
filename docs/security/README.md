@@ -7,6 +7,7 @@ Capital is a **Vite SPA on GitHub Pages**. There is **no private server database
 | [threat-model.md](./threat-model.md) | What we protect against (and what we cannot) |
 | [data-and-database.md](./data-and-database.md) | Storage map + future DB plan |
 | [runbook.md](./runbook.md) | Wipe, CSP, incidents |
+| [../trust-safety/README.md](../trust-safety/README.md) | Community UGC trust & safety (moderation, reports, age gates) |
 
 ## Code
 

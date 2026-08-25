@@ -14,3 +14,9 @@ export {
   allKillSwitchStates,
   type KillSwitchId,
 } from "@/sre/flags";
+
+/** Capital Scenario Builder — guided economic scenarios — see docs/architecture/SCENARIO_BUILDER.md */
+export { scenarioBuilderEnabled } from "@/scenarioBuilder";
+
+/** Capital Commons — transparent scenario discovery — see docs/architecture/CAPITAL_COMMONS.md */
+export { capitalCommonsEnabled } from "@/commons";
