@@ -196,4 +196,5 @@ The prototype is **done** when tests prove:
 1. Adapter: `commitDecision` from `applyDialogueEffects` Takes.  
 2. Persistence blob on `IslandSaveV1` (versioned).  
 3. Piggy / Plinth / “why it happened” UI reading `Answer.sentence`.  
-4. Keep Islands playable if the engine module is deleted.
+4. Keep Islands playable if the engine module is deleted.  
+5. **Alternate Timeline** — see [ALTERNATE_TIMELINE.md](./ALTERNATE_TIMELINE.md) for fork design + blockers.

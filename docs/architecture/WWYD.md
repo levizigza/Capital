@@ -91,3 +91,7 @@ npm test -- src/social/wwyd/wwyd.test.ts
 - Remote sync / multiplayer backend
 - Simulated outcomes for paths not taken (unless consequence engine wired later)
 - Popularity ranking or “correct answer” scoring
+
+## Alternate Timeline (simulation fork)
+
+WWYD compares **reads** without re-simulating. For true “what if I chose differently?” fork-and-continue, see `docs/simulation/ALTERNATE_TIMELINE.md`. Production fork is **blocked** until checkpoint + RNG infrastructure ships; use WWYD until then.
