@@ -96,6 +96,11 @@ UI: `src/islands/commons/CapitalCommonsView.tsx` — Harbor signpost **Commons**
 - No collaborative filtering or hidden engagement loops
 - No automatic publishing — scenarios still pass Scenario Builder gates first
 - No fake multiplayer — Friends Played uses configurable local lists for now
+- No unrestricted DMs, global chat, or voice — see [../trust-safety/THREAT_MODEL.md](../trust-safety/THREAT_MODEL.md)
+
+## Trust & safety
+
+Public Commons shelves must only surface **`moderationStatus: approved`** content that passed **human content review** — not self-serve approval. Until review ships, treat Commons as a **prototype** with honest labeling.
 
 ## Future hooks
 

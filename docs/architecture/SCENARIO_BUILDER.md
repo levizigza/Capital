@@ -151,6 +151,15 @@ UI: `src/islands/studio/ScenarioBuilderWizard.tsx`, `ScenarioPublicationPanel.ts
 - Arbitrary scripting or JSON editing  
 - Full ledger/minigame simulation injection (playtest uses budget-split preview today)
 
+## Trust & safety
+
+Community scenario publishing requires human review before public discovery. See:
+
+- [../trust-safety/THREAT_MODEL.md](../trust-safety/THREAT_MODEL.md)  
+- [../trust-safety/MODERATION_CAPABILITIES.md](../trust-safety/MODERATION_CAPABILITIES.md)
+
+**Known gap:** `publishScenarioManual()` currently sets `moderationStatus: "approved"` locally — must move to `pending` before any public launch.
+
 ## Future
 
 When Remix Mode lands, `ScenarioParameters` aligns with `RemixParameters` for handoff: Builder → playtest → Remix/Modify → publish.
