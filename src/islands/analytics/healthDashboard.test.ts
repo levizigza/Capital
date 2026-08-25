@@ -143,6 +143,8 @@ describe("analyzeHealthDashboard", () => {
       "independent_transfer",
       "decision_improvement",
       "hint_dependency",
+      "educational_satisfaction_index",
+      "strategy_exploration_rate",
     ]);
     expect(learnIds).not.toContain("tutorial_completion");
 

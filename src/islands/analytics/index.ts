@@ -28,6 +28,8 @@ export type {
 
 export * from "./ftue";
 
+export * from "./satisfaction";
+
 export {
   analyzeFtueFunnel,
   FTUE_STEPS,

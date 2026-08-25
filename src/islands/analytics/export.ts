@@ -3,6 +3,10 @@ import type { AnalyticsEvent } from "../types";
 import type { FunnelAnalysis } from "./funnel";
 import { analyzeFunnel } from "./funnel";
 import { analyzeFtueMetrics, type FtueMetricsSnapshot } from "./ftue";
+import {
+  analyzeEducationalSatisfaction,
+  type EducationalSatisfactionSnapshot,
+} from "./satisfaction";
 
 export const ANALYTICS_KV_KEY = "island_analytics_v1";
 export const MAX_ANALYTICS_EVENTS = 2_000;
@@ -49,6 +53,7 @@ export function eventsToJson(
   events: AnalyticsEvent[],
   analysis: FunnelAnalysis,
   ftue?: FtueMetricsSnapshot,
+  satisfaction?: EducationalSatisfactionSnapshot,
 ): string {
   return JSON.stringify(
     {
@@ -56,8 +61,9 @@ export function eventsToJson(
       eventCount: events.length,
       /** Primary FTUE KPIs — tutorial completion is secondary only. */
       ftueMetrics: ftue ?? analyzeFtueMetrics(events),
+      educationalSatisfaction: satisfaction ?? analyzeEducationalSatisfaction(events),
       primarySuccessNote:
-        "Do not treat tutorial_completion_rate as the primary success metric. Prefer freeplay_conversion, independent_transfer_rate, failure_recovery_rate, and time_to_first_core_loop.",
+        "Do not treat tutorial_completion_rate or session duration as primary success. Prefer independent_transfer_rate, educational_satisfaction_index, failure_recovery_rate, and voluntary return.",
       funnel: analysis,
       events,
     },
@@ -85,8 +91,9 @@ export async function exportAnalyticsJson(): Promise<void> {
   const events = await loadAnalyticsEvents();
   const analysis = analyzeFunnel(events);
   const ftue = analyzeFtueMetrics(events);
+  const satisfaction = analyzeEducationalSatisfaction(events);
   downloadText(
-    eventsToJson(events, analysis, ftue),
+    eventsToJson(events, analysis, ftue, satisfaction),
     `islands-analytics-${dateStamp()}.json`,
     "application/json",
   );
