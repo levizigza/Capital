@@ -87,7 +87,16 @@ export type AnalyticsEventName =
   | "scenario_submitted_for_review"
   | "scenario_published_manual"
   | "scenario_rejected"
-  | "scenario_archived";
+  | "scenario_archived"
+  | "commons_impression"
+  | "commons_open"
+  | "commons_play_start"
+  | "commons_play_complete"
+  | "commons_replay"
+  | "commons_remix"
+  | "commons_save"
+  | "commons_share"
+  | "commons_reaction";
 
 export type AnalyticsEvent = {
   id: string;

@@ -23,7 +23,8 @@ import { MinigameFailOverlay } from "./views/MinigameFailOverlay";
 import { ArcadeView } from "./platform/ArcadeView";
 import { VibeCodeStudio } from "./studio/VibeCodeStudio";
 import { ScenarioBuilderWizard } from "./studio/ScenarioBuilderWizard";
-import { scenarioBuilderEnabled } from "./featureFlags";
+import { CapitalCommonsView } from "./commons/CapitalCommonsView";
+import { scenarioBuilderEnabled, capitalCommonsEnabled } from "./featureFlags";
 import { IslandThemeProvider } from "./themes/IslandThemeProvider";
 import { getIslandTheme } from "./themes/islandThemes";
 import type { CapitalCharacter } from "./character";
@@ -225,7 +226,7 @@ type IslandsAppProps = {
   onReplayIntro?: () => void;
 };
 
-type View = "home" | "travel" | "voyage" | "explore" | "island" | "chapter" | "arcade" | "studio" | "scenarioBuilder";
+type View = "home" | "travel" | "voyage" | "explore" | "island" | "chapter" | "arcade" | "studio" | "scenarioBuilder" | "commons";
 type VoyageReturn = "home" | "travel" | "island" | "chapter" | "explore";
 type MinigameSource = "board" | "arcade" | "dialogue" | "qa" | "structure" | null;
 
@@ -492,7 +493,7 @@ export default function IslandsApp({ userProfile, setUserProfile, onExit, onRepl
       });
       return;
     }
-    if (view === "arcade" || view === "studio" || view === "scenarioBuilder") {
+    if (view === "arcade" || view === "studio" || view === "scenarioBuilder" || view === "commons") {
       capitalMusic.playPlace({ kind: "harbor" });
     }
   }, [view, activeIslandId, dialogueState.open, save?.chapterQuietPending]);
@@ -541,7 +542,9 @@ export default function IslandsApp({ userProfile, setUserProfile, onExit, onRepl
               ? "islands_studio"
               : view === "scenarioBuilder"
                 ? "islands_scenario_builder"
-                : `islands_play:${activeIslandId ?? "unknown"}`;
+                : view === "commons"
+                  ? "islands_commons"
+                  : `islands_play:${activeIslandId ?? "unknown"}`;
     void trackScreenEnter(screen, {
       view,
       islandId: activeIslandId ?? undefined,
@@ -2595,6 +2598,9 @@ export default function IslandsApp({ userProfile, setUserProfile, onExit, onRepl
             onOpenScenarioBuilder={
               scenarioBuilderEnabled() ? () => setView("scenarioBuilder") : undefined
             }
+            onOpenCommons={
+              capitalCommonsEnabled() ? () => setView("commons") : undefined
+            }
             onReplayIntro={onReplayIntro}
             onReplayAshoreChambers={() => {
               void trackFtue("tutorial_replayed", { source: "settings" });
@@ -2700,6 +2706,9 @@ export default function IslandsApp({ userProfile, setUserProfile, onExit, onRepl
             onOpenScenarioBuilder={
               scenarioBuilderEnabled() ? () => setView("scenarioBuilder") : undefined
             }
+            onOpenCommons={
+              capitalCommonsEnabled() ? () => setView("commons") : undefined
+            }
           />
         ) : view === "studio" ? (
           <VibeCodeStudio
@@ -2728,6 +2737,14 @@ export default function IslandsApp({ userProfile, setUserProfile, onExit, onRepl
             ownerId={`cr_${(userProfile.name || "creator").replace(/\s+/g, "_").toLowerCase().slice(0, 24)}`}
             ownerName={userProfile.name || "Creator"}
             onClose={() => setView("home")}
+          />
+        ) : view === "commons" && capitalCommonsEnabled() ? (
+          <CapitalCommonsView
+            playerId={`pl_${(userProfile.name || "player").replace(/\s+/g, "_").toLowerCase().slice(0, 24)}`}
+            onClose={() => setView("home")}
+            onOpenScenario={(versionId) => {
+              toast.info(`Scenario ${versionId} — play from Scenario Builder soon.`);
+            }}
           />
         ) : view === "explore" && activeIsland && !(activeMinigameId && activeMinigameDef && usesCourseWorld(activeMinigameDef.componentId)) ? (
           <IslandThemeProvider islandId={activeIsland.id} themeId={activeIsland.themeId}>
