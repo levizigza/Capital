@@ -4,6 +4,8 @@ import { GameButton, GameModal, GamePanel, HudBadge } from "@/game-ui";
 import type { DecisionTimeline, DecisionEntry } from "./decisionTimeline";
 import { saveTimeline, exportTimelinesJSON } from "./decisionTimeline";
 import { SKILL_STAT_META, type SkillStatChange } from "./skillStats";
+import { reactionTargetFromDecision } from "@/social/reactions";
+import { ContextualReactionBar } from "./views/ContextualReactionBar";
 
 // ---------------------------------------------------------------------------
 // ReplayModal — "Why it happened" post-quest/minigame decision review
@@ -106,6 +108,13 @@ export default function ReplayModal({ timeline, onClose }: ReplayModalProps) {
                   className="space-y-3"
                 >
                   <DecisionCard entry={entry} index={activeIndex} />
+                  <ContextualReactionBar
+                    target={reactionTargetFromDecision({
+                      timelineId: timeline.id,
+                      entryTimestamp: entry.timestamp,
+                      runId: timeline.id,
+                    })}
+                  />
                 </motion.div>
               </AnimatePresence>
             )}

@@ -36,7 +36,7 @@ import {
   type PartyIslandState,
   type SpaceResolvePayload,
 } from "../partyBoard";
-import { ensureLedger, acceptDeal, addHolding, type DealOffer, type LiabilityOffer } from "../voyagerLedger";
+import { ensureLedger, acceptDeal, addHolding, recordDealPass, type DealOffer, type LiabilityOffer } from "../voyagerLedger";
 import {
   dealPassHint,
   buildHarborOpportunityContext,
@@ -324,9 +324,9 @@ export function IslandBoardView({
       setDealPartyState(null);
 
       if (!picked) {
-        const ledger = ensureLedger(save.voyagerLedger);
+        const ledgerBase = ensureLedger(save.voyagerLedger);
         const ctx = buildHarborOpportunityContext(
-          ledger,
+          ledgerBase,
           userProfile.totalCoins,
           harborWeatherMood(save),
         );
@@ -334,9 +334,12 @@ export function IslandBoardView({
           waitHint ??
           (offerB ? dealPassHint(ctx, offerB) : null) ??
           (offerA ? dealPassHint(ctx, offerA) : null);
-        setEventMessage(
-          hint ? `Wait — ${hint}` : "Wait — buffer kept for the next bill.",
-        );
+        const ledger = recordDealPass(ledgerBase, hint ?? undefined);
+        applyPayload({
+          coins: 0,
+          ledger,
+          message: hint ? `Wait — ${hint}` : "Wait — buffer kept for the next bill.",
+        });
         void runRivalTurns(state);
         return;
       }
