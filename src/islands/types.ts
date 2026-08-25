@@ -84,7 +84,12 @@ export type AnalyticsEventName =
   | "story_shared"
   | "reaction_set"
   | "reaction_removed"
-  | "reaction_viewed";
+  | "reaction_viewed"
+  | "challenge_created"
+  | "challenge_opened"
+  | "challenge_answered"
+  | "choice_match"
+  | "choice_divergence";
 
 export type AnalyticsEvent = {
   id: string;

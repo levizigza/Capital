@@ -145,6 +145,7 @@ const TUTORIAL_STARTED_KEY = "islands_tutorial_started_v1";
 const TUTORIAL_QUEST_IDS = new Set(["q_cc_first_coins"]);
 
 import { RunStoryCardOverlay } from "./views/RunStoryCardOverlay";
+import { WwydChallengeOverlay } from "./views/WwydChallengeOverlay";
 import type { RunStoryCard } from "@/social/stories";
 import type { DecisionTimeline } from "./decisionTimeline";
 import { saveTimeline } from "./decisionTimeline";
@@ -172,6 +173,8 @@ import {
   tryGenerateRunStoryFromTimeline,
   onRunStoryGenerated,
 } from "@/social/stories";
+import { createOrGetWwydChallenge, wwydEnabled } from "@/social/wwyd";
+import type { WwydChallenge } from "@/social/wwyd";
 import { applyPayday, ensureLedger, hasMasteryClear, markMasteryClear, paydayHoldingsCite } from "./voyagerLedger";
 import { getMasteryGateForMinigame, type MasteryGateDef } from "./masteryGate";
 import { MasteryQuiz } from "./views/MasteryQuiz";
@@ -386,6 +389,7 @@ export default function IslandsApp({ userProfile, setUserProfile, onExit, onRepl
   const [minigameStartedAt, setMinigameStartedAt] = useState<number | null>(null);
   const [pendingReplayTimeline, setPendingReplayTimeline] = useState<DecisionTimeline | null>(null);
   const [pendingRunStory, setPendingRunStory] = useState<RunStoryCard | null>(null);
+  const [pendingWwydChallenge, setPendingWwydChallenge] = useState<WwydChallenge | null>(null);
   const [showAnalytics, setShowAnalytics] = useState(false);
   const [analyticsSessionReady, setAnalyticsSessionReady] = useState(false);
   const fx = useFxOptional();
@@ -2056,6 +2060,9 @@ export default function IslandsApp({ userProfile, setUserProfile, onExit, onRepl
             saveRef.current ?? save,
             saveRef.current?.character?.name ?? userProfile.name ?? "Voyager",
           );
+          if (wwydEnabled()) {
+            createOrGetWwydChallenge(timeline);
+          }
         }
       };
 
@@ -2269,6 +2276,15 @@ export default function IslandsApp({ userProfile, setUserProfile, onExit, onRepl
     setUserProfile,
     updateSave,
   ]);
+
+  const handleStartWwyd = useCallback(
+    (entryIndex: number) => {
+      if (!pendingReplayTimeline) return;
+      const challenge = createOrGetWwydChallenge(pendingReplayTimeline, entryIndex);
+      if (challenge) setPendingWwydChallenge(challenge);
+    },
+    [pendingReplayTimeline],
+  );
 
   const handleMasteryFailed = useCallback(() => {
     if (!pendingMastery) return;
@@ -2930,8 +2946,16 @@ export default function IslandsApp({ userProfile, setUserProfile, onExit, onRepl
             <LazyReplayModal
               timeline={pendingReplayTimeline}
               onClose={() => setPendingReplayTimeline(null)}
+              onStartWwyd={wwydEnabled() ? handleStartWwyd : undefined}
             />
           </Suspense>
+        ) : null}
+
+        {pendingWwydChallenge ? (
+          <WwydChallengeOverlay
+            challenge={pendingWwydChallenge}
+            onClose={() => setPendingWwydChallenge(null)}
+          />
         ) : null}
 
         {pendingBoardReward ? (

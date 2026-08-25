@@ -146,3 +146,18 @@ export {
   contextualReactionsEnabled,
   trackReactionViewed,
 } from "./reactions";
+
+export type {
+  WwydChallenge,
+  WwydComparison,
+  WwydKnownInformation,
+} from "./wwyd";
+
+export {
+  createOrGetWwydChallenge,
+  openWwydChallenge,
+  answerWwydChallenge,
+  isEligibleDecisionEntry,
+  isTimelineEligibleForWwyd,
+  wwydEnabled,
+} from "./wwyd";
