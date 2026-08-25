@@ -78,7 +78,11 @@ export type AnalyticsEventName =
   | "anecdote_emerged"
   | "tutorial_replayed"
   | "freeplay_entered"
-  | "return_session";
+  | "return_session"
+  | "scenario_builder_started"
+  | "scenario_builder_step"
+  | "scenario_builder_playtest"
+  | "scenario_builder_completed";
 
 export type AnalyticsEvent = {
   id: string;
