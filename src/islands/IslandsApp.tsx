@@ -1763,10 +1763,12 @@ export default function IslandsApp({ userProfile, setUserProfile, onExit, onRepl
     ) {
       onHubGuidedEvent("talked_guide");
     }
+    const piggyEngaged = piggyTalkEngagedRef.current;
     piggyTalkEngagedRef.current = false;
     if (npcId) {
       const welcomedPiggy =
         npcId === "piggy_penny" &&
+        piggyEngaged &&
         save?.harborHomecoming &&
         !save.harborHomecoming.piggyTalked &&
         (save.harborHomecoming.pending || save.harborHomecoming.celebrated);
@@ -2659,6 +2661,7 @@ export default function IslandsApp({ userProfile, setUserProfile, onExit, onRepl
             structurePlayLocked={Boolean(activeMinigameId)}
             onOpenEditor={import.meta.env.DEV ? () => setShowEditor(true) : undefined}
             onTalkNpc={(npcId) => void openNpcDialogue(npcId)}
+            onDismissTalk={closeDialogue}
             talkOpen={dialogueState.open}
             a11y={a11y}
             updateA11y={updateA11y}

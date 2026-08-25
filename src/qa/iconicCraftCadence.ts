@@ -134,7 +134,9 @@ export const ICONIC_COLD_CHECKLIST: readonly ColdCheckRow[] = [
     modes: ["unit", "e2e", "human"],
     guards: [
       "src/islands/views/weeklyShareCard.test.ts",
+      "src/islands/community/community.test.ts",
       "e2e/signature-loop.spec.ts",
+      "e2e/community-seed-loop.spec.ts",
     ],
   },
   {
@@ -305,6 +307,7 @@ export function iconicUnitTestPaths(): string[] {
 /** Playwright specs for signature Harbor / Cove smoke. */
 export const ICONIC_E2E_SPECS = [
   "e2e/signature-loop.spec.ts",
+  "e2e/community-seed-loop.spec.ts",
   "e2e/transfer-paycheck.spec.ts",
   "e2e/harbor-tutorial.spec.ts",
   "e2e/harbor-3d-failsafe.spec.ts",

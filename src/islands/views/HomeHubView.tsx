@@ -92,6 +92,7 @@ import {
   completeFamilyChallenge,
   maybeCompleteDigressionPairChallenge,
   recordShareWitness,
+  postTakeAlternateChallenge,
   familyChallengeBlurb,
   familyWitnessMythLine,
   FAMILY_CHALLENGE_KIND_LABEL,
@@ -136,6 +137,15 @@ import { downloadWeeklyShareCard, harborFeltCardDataUrl, shareHarborFeltCard } f
 import { playCapitalSfx } from "../audio/capitalSfx";
 import { capitalMusic } from "../audio/capitalMusic";
 import { trackCoreLoopFirstSuccess } from "../ftueTelemetry";
+import {
+  buildDecisionArtifact,
+  saveDecisionArtifact,
+  recordCommunityWitness,
+  recordAlternateAttempt,
+  trackCommunitySeed,
+  getTakeDefinition,
+  type DecisionArtifact,
+} from "../community";
 import { WorldArriveOverlay } from "./WorldArriveOverlay";
 import { SIGNATURE_TIMING } from "@/qa/signatureLoop";
 import { isKilled } from "@/sre";
@@ -200,6 +210,8 @@ export type HomeHubViewProps = {
   onClearHomecoming?: () => void;
   /** Auto / manual talk with a Harbor local (opens Talk Battle) */
   onTalkNpc?: (npcId: string) => void;
+  /** Close Talk Battle before signature cinema / community share. */
+  onDismissTalk?: () => void;
   /** True while Talk Battle is open — freeze world input */
   talkOpen?: boolean;
   /** New / experienced / returning — adjusts coach density */
@@ -256,6 +268,7 @@ export function HomeHubView({
   onClearHomecoming: _onClearHomecoming,
   onExit,
   onTalkNpc,
+  onDismissTalk,
   talkOpen = false,
   playerOnboardingMode = "new",
   onSyncHarborRitual,
@@ -384,6 +397,17 @@ export function HomeHubView({
   const [plazaReady, setPlazaReady] = useState(false);
   const markPlazaReady = useCallback((ok: boolean) => setPlazaReady(ok), []);
   const [feltPreviewUrl, setFeltPreviewUrl] = useState<string | null>(null);
+  const latestPlaque = plaques[plaques.length - 1] ?? null;
+  const latestTalkScar = talkScars[talkScars.length - 1] ?? null;
+  const latestOrgan = latestPlaque
+    ? scarOrganId(latestPlaque)
+    : latestTalkScar
+      ? scarOrganId(latestTalkScar)
+      : null;
+  const shareArtifact = useMemo((): DecisionArtifact | null => {
+    if (!latestPlaque) return null;
+    return buildDecisionArtifact(save, latestPlaque);
+  }, [save, latestPlaque]);
   const [trailerOpen, setTrailerOpen] = useState(false);
   const [echoSurpriseOpen, setEchoSurpriseOpen] = useState(false);
   const [bankOpen, setBankOpen] = useState(false);
@@ -419,13 +443,6 @@ export function HomeHubView({
   // Keep "guide" — Piggy’s ring lights when pulseHotspotId === "guide"
   const pulseHotspotId = resolvePulseHotspotId(visualBeats.pulseHotspot);
 
-  const latestPlaque = plaques[plaques.length - 1] ?? null;
-  const latestTalkScar = talkScars[talkScars.length - 1] ?? null;
-  const latestOrgan = latestPlaque
-    ? scarOrganId(latestPlaque)
-    : latestTalkScar
-      ? scarOrganId(latestTalkScar)
-      : null;
   const familyMyth = familyPlaqueMythLine(latestPlaque?.label, latestOrgan);
   // Rotate ambient echo among digression + plaque talk scars so streets name more living lines.
   // Spectacle / day-2 / share still key off latestPlaque separately.
@@ -481,6 +498,7 @@ export function HomeHubView({
       return;
     }
     setSpectacleOpen(true);
+    onDismissTalk?.();
   }, [
     plaques.length,
     save.scarSpectacle?.shownForCount,
@@ -491,11 +509,13 @@ export function HomeHubView({
     feltShareOpen,
     plazaReady,
     setHubModal,
+    onDismissTalk,
   ]);
 
   const closeSpectacle = useCallback(() => {
     setSpectacleOpen(false);
     onMarkScarSpectacle?.(plaques.length);
+    onDismissTalk?.();
     setPlinthGlow(true);
     setFeltShareOpen(true);
     playCapitalSfx("plinth_hum");
@@ -503,14 +523,20 @@ export function HomeHubView({
       scarCount: plaques.length,
       via: "scar_spectacle",
     });
-  }, [plaques.length, onMarkScarSpectacle]);
+  }, [plaques.length, onMarkScarSpectacle, onDismissTalk]);
+
+  useEffect(() => {
+    if (feltShareOpen) onDismissTalk?.();
+  }, [feltShareOpen, onDismissTalk]);
 
   useEffect(() => {
     if (!feltShareOpen || !latestPlaque) {
       setFeltPreviewUrl(null);
       return;
     }
+    if (shareArtifact) saveDecisionArtifact(shareArtifact);
     let cancelled = false;
+    const def = shareArtifact ? getTakeDefinition(shareArtifact.takeKey) : null;
     void harborFeltCardDataUrl({
       voyagerName: voyager.name || "Voyager",
       scarLabel: latestPlaque.label,
@@ -518,13 +544,16 @@ export function HomeHubView({
       scarId: latestPlaque.id,
       islandId: latestPlaque.islandId,
       organId: latestOrgan,
+      chosenLabel: shareArtifact?.chosenLabel ?? null,
+      chosenFootprint: shareArtifact?.chosenFootprint ?? null,
+      socialPrompt: def?.socialPrompt ?? null,
     }).then((url) => {
       if (!cancelled) setFeltPreviewUrl(url);
     });
     return () => {
       cancelled = true;
     };
-  }, [feltShareOpen, latestPlaque, latestOrgan, voyager.name]);
+  }, [feltShareOpen, latestPlaque, latestOrgan, voyager.name, shareArtifact]);
 
   useEffect(() => {
     // Hold glow through the share freeze-frame so the lamp doesn't die mid-PNG.
@@ -1306,9 +1335,19 @@ export function HomeHubView({
                     organId={latestOrgan}
                     scarMeta={{ id: latestPlaque.id, islandId: latestPlaque.islandId }}
                     previewUrl={feltPreviewUrl}
+                    artifact={shareArtifact}
                     highContrast={a11y.highContrast}
+                    onOpened={() => {
+                      void trackCommunitySeed("community_felt_share_opened", {
+                        scarId: latestPlaque.id,
+                        takeKey: shareArtifact?.takeKey ?? "unknown",
+                      });
+                    }}
                     onShare={async () => {
                       try {
+                        const def = shareArtifact
+                          ? getTakeDefinition(shareArtifact.takeKey)
+                          : null;
                         const result = await shareHarborFeltCard({
                           voyagerName: voyager.name || "Voyager",
                           scarLabel: latestPlaque.label,
@@ -1316,7 +1355,11 @@ export function HomeHubView({
                           scarId: latestPlaque.id,
                           islandId: latestPlaque.islandId,
                           organId: latestOrgan,
+                          chosenLabel: shareArtifact?.chosenLabel ?? null,
+                          chosenFootprint: shareArtifact?.chosenFootprint ?? null,
+                          socialPrompt: def?.socialPrompt ?? null,
                         });
+                        void trackCommunitySeed("community_share_completed", { via: result });
                         toast.message(result === "shared" ? "Shared" : "Share card downloaded");
                       } catch (err) {
                         if (err instanceof DOMException && err.name === "AbortError") return;
@@ -1325,20 +1368,82 @@ export function HomeHubView({
                       setFeltShareOpen(false);
                     }}
                     onKeepWalking={() => setFeltShareOpen(false)}
-                    onWitness={({ witnessName, reaction }) => {
-                      const active = getActiveFamilyRoom();
-                      if (!active) {
-                        toast.message("Join a Family Room first — witness stamps stay local");
-                        return;
-                      }
-                      const room = recordShareWitness({
-                        witnessName,
-                        reaction,
-                        scarLabel: latestPlaque.label,
-                      });
-                      setFamilyRoom(room);
-                      toast.message("Witness stamped — soft myth only");
-                    }}
+                    onWitness={
+                      shareArtifact
+                        ? ({ witnessName, reaction }) => {
+                            recordCommunityWitness({
+                              artifactId: shareArtifact.artifactId,
+                              scarId: shareArtifact.scarId,
+                              takeKey: shareArtifact.takeKey,
+                              witnessName,
+                              reaction,
+                            });
+                            const room = recordShareWitness({
+                              witnessName,
+                              reaction,
+                              scarLabel: latestPlaque.label,
+                              scarId: shareArtifact.scarId,
+                              takeKey: shareArtifact.takeKey,
+                              chosenChoiceId: shareArtifact.chosenChoiceId,
+                            });
+                            if (room) {
+                              setFamilyRoom(room);
+                              toast.message("Witness stamped — try their alternate path");
+                            } else {
+                              toast.message("Reaction saved — hand off for alternate timeline");
+                            }
+                            void trackCommunitySeed("community_witness_stamped", {
+                              reaction,
+                              takeKey: shareArtifact.takeKey,
+                            });
+                          }
+                        : undefined
+                    }
+                    onAlternatePick={
+                      shareArtifact
+                        ? ({ witnessName, reaction, alternateChoiceId }) => {
+                            void trackCommunitySeed("community_alternate_started", {
+                              takeKey: shareArtifact.takeKey,
+                            });
+                            recordAlternateAttempt({
+                              artifactId: shareArtifact.artifactId,
+                              takeKey: shareArtifact.takeKey,
+                              actorName: witnessName,
+                              chosenChoiceId: shareArtifact.chosenChoiceId,
+                              alternateChoiceId,
+                            });
+                            const alt = shareArtifact.alternatives.find(
+                              (o) => o.id === alternateChoiceId,
+                            );
+                            void trackCommunitySeed("community_alternate_completed", {
+                              takeKey: shareArtifact.takeKey,
+                              alternateChoiceId,
+                              alternateLabel: alt?.label ?? alternateChoiceId,
+                              reaction,
+                            });
+                          }
+                        : undefined
+                    }
+                    onPostTakeChallenge={
+                      shareArtifact
+                        ? ({ alternateLabel }) => {
+                            const room = postTakeAlternateChallenge({
+                              authorName: voyager.name || "Voyager",
+                              scarLabel: latestPlaque.label,
+                              alternateLabel,
+                            });
+                            if (room) {
+                              setFamilyRoom(room);
+                              toast.message("Household challenge posted — no ranking");
+                            } else {
+                              toast.message("Join a Family Room to post challenges");
+                            }
+                            void trackCommunitySeed("community_take_challenge_posted", {
+                              takeKey: shareArtifact.takeKey,
+                            });
+                          }
+                        : undefined
+                    }
                   />
                 ) : null}
                 {echoSurpriseOpen && !spectacleOpen && !feltShareOpen && !trailerOpen ? (

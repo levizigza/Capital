@@ -1094,14 +1094,24 @@ export function WalkableHarborView({
         mode={fallbackMode}
         killSwitch={kill3d}
         onTalkPiggy={() => {
+          if (inputFrozen) return;
           if (onFallbackTalkPiggy) onFallbackTalkPiggy();
           else onHotspot("guide");
         }}
-        onBoardCarpet={onOpenTravel}
+        onBoardCarpet={() => {
+          if (inputFrozen) return;
+          onOpenTravel();
+        }}
         onEnterBank={
           onFallbackEnterBank
-            ? onFallbackEnterBank
-            : () => onHotspot("ledger_bank")
+            ? () => {
+                if (inputFrozen) return;
+                onFallbackEnterBank();
+              }
+            : () => {
+                if (inputFrozen) return;
+                onHotspot("ledger_bank");
+              }
         }
       />
     );
