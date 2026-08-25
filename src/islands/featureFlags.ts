@@ -20,3 +20,6 @@ export { scenarioBuilderEnabled } from "@/scenarioBuilder";
 
 /** Capital Commons — transparent scenario discovery — see docs/architecture/CAPITAL_COMMONS.md */
 export { capitalCommonsEnabled } from "@/commons";
+
+/** Capital Circles — private small groups — see docs/architecture/CAPITAL_CIRCLES.md */
+export { capitalCirclesEnabled } from "@/circles";

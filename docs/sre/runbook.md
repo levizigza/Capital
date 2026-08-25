@@ -22,6 +22,7 @@ Set at **build time** (`VITE_KILL_*`) or **runtime** (`localStorage capital_kill
 | `partyBoard` | `VITE_KILL_PARTY=1` | Hide Practice Board |
 | `scenarioBuilder` | `VITE_KILL_SCENARIO_BUILDER=1` | Hide Scenario Builder |
 | `capitalCommons` | `VITE_KILL_CAPITAL_COMMONS=1` | Hide Capital Commons discovery |
+| `capitalCircles` | `VITE_KILL_CAPITAL_CIRCLES=1` | Hide Capital Circles |
 
 ## Common incidents
 

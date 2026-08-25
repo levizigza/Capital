@@ -139,7 +139,7 @@ import { trackCoreLoopFirstSuccess } from "../ftueTelemetry";
 import { WorldArriveOverlay } from "./WorldArriveOverlay";
 import { SIGNATURE_TIMING } from "@/qa/signatureLoop";
 import { isKilled } from "@/sre";
-import { scenarioBuilderEnabled, capitalCommonsEnabled } from "../featureFlags";
+import { scenarioBuilderEnabled, capitalCommonsEnabled, capitalCirclesEnabled } from "../featureFlags";
 import {
   moneyStructureForIsland,
   type MoneyStructurePart,
@@ -186,6 +186,7 @@ export type HomeHubViewProps = {
   onOpenStudio: () => void;
   onOpenScenarioBuilder?: () => void;
   onOpenCommons?: () => void;
+  onOpenCircles?: () => void;
   onReplayIntro?: () => void;
   /** Replay Ashore comprehension chambers from settings */
   onReplayAshoreChambers?: () => void;
@@ -248,6 +249,7 @@ export function HomeHubView({
   onOpenStudio,
   onOpenScenarioBuilder,
   onOpenCommons,
+  onOpenCircles,
   onReplayIntro,
   onReplayAshoreChambers,
   onResume,
@@ -883,6 +885,18 @@ export function HomeHubView({
                   } satisfies HarborHotspot,
                 ]
               : []),
+            ...(capitalCirclesEnabled() && onOpenCircles
+              ? [
+                  {
+                    id: "circles",
+                    label: "Circles",
+                    icon: "⭕",
+                    position: [-10.2, 0, 7.8] as [number, number, number],
+                    kind: "signpost" as const,
+                    accent: "#2dd4bf",
+                  } satisfies HarborHotspot,
+                ]
+              : []),
           ]
         : []),
       {
@@ -1066,6 +1080,7 @@ export function HomeHubView({
     } else if (id === "studio") onOpenStudio();
     else if (id === "scenario_builder") onOpenScenarioBuilder?.();
     else if (id === "commons") onOpenCommons?.();
+    else if (id === "circles") onOpenCircles?.();
     else if (id === "gallery") {
       onStudioGalleryOpened?.();
       setHubModal("gallery");
