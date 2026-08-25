@@ -107,3 +107,19 @@ export {
   socialObjectFromHarborScarEvent,
   remixScenarioObject,
 } from "./adapters/legacy";
+
+export type { RunStoryCard, RunStoryKind } from "./stories";
+export {
+  tryGenerateRunStoryFromSaveDelta,
+  tryGenerateRunStoryFromTimeline,
+  onRunStoryGenerated,
+  getLatestUnopenedRunStory,
+  markRunStoryOpened,
+  markRunStoryShared,
+  shareRunStoryCard,
+  runStoryPlainText,
+  trackStoryGenerated,
+  trackStoryOpened,
+  trackStoryShared,
+  STORY_TEMPLATES,
+} from "./stories";
