@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import { GameButton } from "@/game-ui";
 import {
   CHECK_LABELS,
@@ -10,20 +12,38 @@ import {
   type ScenarioPublicationState,
   type ValidationFailure,
 } from "@/scenarioBuilder/workflow";
+import {
+  createEditDraftFromVersion,
+  formatRemixAttributionLine,
+  getPublishedVersion,
+} from "@/scenarioBuilder";
 
 type Props = {
   draftId: string;
+  ownerId: string;
+  ownerName: string;
   publication: ScenarioPublicationState;
+  publishedVersionId?: string;
+  locked?: boolean;
   onPublicationChange: (publication: ScenarioPublicationState) => void;
+  onEditNewDraft?: (draftId: string) => void;
   onValidate?: () => void;
 };
 
 export function ScenarioPublicationPanel({
   draftId,
+  ownerId,
+  ownerName,
   publication,
+  publishedVersionId,
+  locked,
   onPublicationChange,
+  onEditNewDraft,
   onValidate,
 }: Props) {
+  const [changeSummary, setChangeSummary] = useState("Initial publish");
+  const publishedVersion = publishedVersionId ? getPublishedVersion(publishedVersionId) : null;
+
   const runValidation = () => {
     const result = runScenarioValidation(draftId);
     if (result.ok) {
@@ -40,9 +60,18 @@ export function ScenarioPublicationPanel({
   };
 
   const publish = () => {
-    const result = publishScenarioManual(draftId);
+    const result = publishScenarioManual(draftId, changeSummary.trim() || "Initial publish");
     if (result.ok) {
       onPublicationChange(result.publication);
+      onValidate?.();
+    }
+  };
+
+  const startEditDraft = () => {
+    if (!publishedVersionId) return;
+    const result = createEditDraftFromVersion(publishedVersionId, ownerId, ownerName);
+    if (result.ok) {
+      onEditNewDraft?.(result.data.draftId);
     }
   };
 
@@ -52,7 +81,7 @@ export function ScenarioPublicationPanel({
     publication.status !== "READY_FOR_REVIEW" &&
     publication.status !== "PUBLISHED" &&
     publication.status !== "ARCHIVED";
-  const canPublish = publication.status === "READY_FOR_REVIEW" && gatesReady;
+  const canPublish = publication.status === "READY_FOR_REVIEW" && gatesReady && !locked;
 
   return (
     <div
@@ -63,11 +92,27 @@ export function ScenarioPublicationPanel({
         <div>
           <h3 className="font-bold text-emerald-200">Publication workflow</h3>
           <p className="text-xs text-slate-400 mt-1">
-            Validate, playtest, then submit for review. Publishing is never automatic.
+            Validate, playtest, submit for review, then publish manually. Versions are immutable.
           </p>
         </div>
         <StatusBadge status={publication.status} />
       </div>
+
+      {publishedVersion ? (
+        <div className="text-xs text-violet-200 space-y-1 rounded border border-violet-800/40 p-2">
+          <div>
+            Published version: <span className="font-mono">{publishedVersion.versionId}</span> (v
+            {publishedVersion.versionNumber})
+          </div>
+          <div>Creation: {publishedVersion.creationId}</div>
+          {publishedVersion.parentVersionId ? (
+            <div>Parent: {publishedVersion.parentVersionId}</div>
+          ) : null}
+          {formatRemixAttributionLine(publishedVersion) ? (
+            <div>{formatRemixAttributionLine(publishedVersion)}</div>
+          ) : null}
+        </div>
+      ) : null}
 
       <GateChecklist publication={publication} failures={publication.validationFailures} />
 
@@ -85,13 +130,25 @@ export function ScenarioPublicationPanel({
         <p className="text-xs text-rose-300">Rejected: {publication.rejectionReason}</p>
       ) : null}
 
+      {!locked ? (
+        <label className="block text-xs">
+          <span className="text-slate-400">Change summary (version note)</span>
+          <input
+            className="mt-1 w-full rounded bg-slate-900 border border-slate-700 p-2"
+            value={changeSummary}
+            onChange={(e) => setChangeSummary(e.target.value)}
+            placeholder="What changed in this version?"
+          />
+        </label>
+      ) : null}
+
       <div className="flex flex-wrap gap-2">
         <GameButton
           variant="secondary"
           size="sm"
           data-testid="scenario-validate"
           onClick={runValidation}
-          disabled={publication.status === "PUBLISHED" || publication.status === "ARCHIVED"}
+          disabled={publication.status === "PUBLISHED" || publication.status === "ARCHIVED" || locked}
         >
           Run validation
         </GameButton>
@@ -100,7 +157,7 @@ export function ScenarioPublicationPanel({
           size="sm"
           data-testid="scenario-submit-review"
           onClick={submitReview}
-          disabled={!canSubmit}
+          disabled={!canSubmit || locked}
         >
           Submit for review
         </GameButton>
@@ -113,6 +170,16 @@ export function ScenarioPublicationPanel({
         >
           Publish (manual)
         </GameButton>
+        {locked && publishedVersionId ? (
+          <GameButton
+            variant="secondary"
+            size="sm"
+            data-testid="scenario-edit-new-draft"
+            onClick={startEditDraft}
+          >
+            Edit (new draft)
+          </GameButton>
+        ) : null}
       </div>
 
       <p className="text-[10px] text-slate-500">

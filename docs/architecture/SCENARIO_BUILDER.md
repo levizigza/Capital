@@ -88,6 +88,20 @@ Module: `src/scenarioBuilder/workflow/`
 
 UI: `ScenarioPublicationPanel` on the Review step
 
+## Provenance and versioning
+
+Every **published** scenario is an immutable version snapshot with:
+
+`creatorId` · `creationId` · `versionId` · `parentVersionId` · `remixSourceId` · `remixCreatorId` · `createdAt` · `publishedAt` · `changeSummary` · `visibility` · `moderationStatus`
+
+- Published versions are **append-only** — never mutated
+- Editing calls `createEditDraftFromVersion()` → new draft, new publish → incremented `versionId`
+- `recordScenarioPlay()` pins `versionId`; `resolveVersionForRun()` preserves historical runs
+- Remix attribution carries forward across edits
+
+Storage: `capital_scenario_versions_v1`, `capital_scenario_plays_v1` · Module: `src/scenarioBuilder/provenance/`
+
+## Storage
 
 - Key: `capital_scenario_builder_v1`
 - Drafts only — no community gallery, no social publish
@@ -126,6 +140,7 @@ src/scenarioBuilder/
   flags.ts          — feature flag
   telemetry.ts
   workflow/         — publish gates, statuses, manual submit/publish
+  provenance/       — immutable versions, play pins, remix lineage
 ```
 
 UI: `src/islands/studio/ScenarioBuilderWizard.tsx`, `ScenarioPublicationPanel.tsx`

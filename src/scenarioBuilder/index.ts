@@ -8,6 +8,7 @@ export type {
   ScenarioTemplate,
   ScenarioValidationIssue,
   PlaytestResult,
+  DraftProvenance,
 } from "./types";
 
 export {
@@ -81,6 +82,34 @@ export {
   type ValidationFailure,
   type PublishGateCheckId,
 } from "./workflow";
+
+export type {
+  ScenarioPublishedVersion,
+  ScenarioPlayRecord,
+  DraftProvenance,
+  ScenarioVisibility,
+  ModerationStatus,
+} from "./types";
+
+export {
+  publishScenarioVersion,
+  createEditDraftFromVersion,
+  createRemixDraftFromVersion,
+  recordScenarioPlay,
+  resolveVersionForRun,
+  getPlayedVersionLabel,
+  isDraftEditable,
+  getPublishedVersion,
+  getLatestPublishedVersion,
+  listVersionsForCreation,
+  getPlaysForVersion,
+  getPlayRecord,
+  resolvePlayByRunId,
+  tryMutatePublishedVersion,
+  formatRemixAttributionLine,
+  formatVersionLabel,
+  buildAncestryChain,
+} from "./provenance";
 
 export { scenarioBuilderEnabled } from "./flags";
 

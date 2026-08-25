@@ -85,6 +85,17 @@ export type ScenarioTemplate = {
   defaultParameters: ScenarioParameters;
 };
 
+/** Draft lineage hints — immutable published versions stored separately. */
+export type DraftProvenance = {
+  creationId?: string;
+  parentVersionId?: string | null;
+  remixSourceId?: string | null;
+  remixCreatorId?: string | null;
+  editingFromVersionId?: string;
+  publishedVersionId?: string;
+  locked?: boolean;
+};
+
 export type ScenarioDraft = {
   draftId: string;
   ownerId: string;
@@ -101,6 +112,8 @@ export type ScenarioDraft = {
   guidedComplete?: boolean;
   /** Creator validation / publish workflow state */
   publication?: ScenarioPublicationState;
+  /** Version lineage while drafting — published snapshots live in provenance store. */
+  provenance?: DraftProvenance;
   createdAt: string;
   updatedAt: string;
 };

@@ -14,6 +14,7 @@ import {
   trackScenarioSubmittedForReview,
   trackScenarioValidation,
 } from "./workflowTelemetry";
+import { publishScenarioVersion } from "../provenance/service";
 
 function assertEnabled(): WorkflowOperationResult | null {
   if (!scenarioBuilderEnabled()) {
@@ -155,7 +156,10 @@ export function submitScenarioForReview(draftId: string): WorkflowOperationResul
  * Publish scenario — explicit manual action only.
  * Never automatic; requires READY_FOR_REVIEW and passing gates.
  */
-export function publishScenarioManual(draftId: string): WorkflowOperationResult {
+export function publishScenarioManual(
+  draftId: string,
+  changeSummary = "Initial publish",
+): WorkflowOperationResult & { versionId?: string } {
   const disabled = assertEnabled();
   if (disabled) return disabled;
 
@@ -182,22 +186,34 @@ export function publishScenarioManual(draftId: string): WorkflowOperationResult 
     };
   }
 
-  const publication: ScenarioPublicationState = {
-    ...draft.publication,
-    status: "PUBLISHED",
-    validationFailures: [],
-    validationPassed: pipeline.passed,
-    publishedAt: new Date().toISOString(),
-  };
+  const published = publishScenarioVersion({
+    draftId,
+    changeSummary,
+    visibility: "public",
+    moderationStatus: "approved",
+  });
 
-  const saved = withPublication(draft, publication);
-  if (!saved) {
+  if (!published.ok) {
+    return {
+      ok: false,
+      code: published.code === "not_found" ? "not_found" : "invalid_status",
+      message: published.message,
+    };
+  }
+
+  const updated = getScenarioDraft(draftId);
+  if (!updated?.publication) {
     return { ok: false, code: "not_found", message: "Scenario draft not found." };
   }
 
-  void trackScenarioPublished(saved);
+  void trackScenarioPublished(updated);
 
-  return { ok: true, draftId, publication };
+  return {
+    ok: true,
+    draftId,
+    publication: updated.publication,
+    versionId: published.version.versionId,
+  };
 }
 
 export function rejectScenario(draftId: string, reason: string): WorkflowOperationResult {
@@ -251,10 +267,11 @@ export function invalidatePublicationOnEdit(draftId: string): void {
   const draft = getScenarioDraft(draftId);
   if (!draft?.publication) return;
 
-  if (
-    draft.publication.status === "PUBLISHED" ||
-    draft.publication.status === "ARCHIVED"
-  ) {
+  if (draft.publication?.status === "PUBLISHED" || draft.publication?.status === "ARCHIVED") {
+    return;
+  }
+
+  if (draft.provenance?.locked) {
     return;
   }
 

@@ -419,10 +419,22 @@ export function ScenarioBuilderWizard({ ownerId, ownerName, onClose }: ScenarioB
 
             <ScenarioPublicationPanel
               draftId={draft.draftId}
+              ownerId={ownerId}
+              ownerName={ownerName}
               publication={draft.publication ?? createInitialPublicationState()}
+              publishedVersionId={draft.provenance?.publishedVersionId}
+              locked={draft.provenance?.locked}
               onPublicationChange={(publication) =>
                 setDraft((d) => (d ? { ...d, publication } : d))
               }
+              onEditNewDraft={(newDraftId) => {
+                const refreshed = getScenarioDraft(newDraftId);
+                if (refreshed) {
+                  setDraft(refreshed);
+                  setPlayLevel(null);
+                  setStatus("New draft created from published version — edits never mutate history.");
+                }
+              }}
               onValidate={() => {
                 const refreshed = getScenarioDraft(draft.draftId);
                 if (refreshed) setDraft(refreshed);

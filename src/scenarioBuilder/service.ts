@@ -116,6 +116,14 @@ export function updateScenarioDraft(
     return { ok: false, code: "invalid", message: "Draft not found." };
   }
 
+  if (existing.provenance?.locked) {
+    return {
+      ok: false,
+      code: "invalid",
+      message: "This scenario version is published and locked — start a new draft to edit.",
+    };
+  }
+
   const validated = validateDraftPatch(existing, patch);
   if (!validated.ok) {
     return {

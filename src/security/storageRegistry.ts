@@ -17,6 +17,8 @@ export const SENSITIVE_LOCAL_KEYS = [
   "island_analytics_v1",
   "decision_timeline_v1",
   "capital_scenario_builder_v1",
+  "capital_scenario_versions_v1",
+  "capital_scenario_plays_v1",
   "vark_profile",
   "vark_adaptation",
 ] as const;
